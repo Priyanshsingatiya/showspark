@@ -372,10 +372,6 @@ const EVENTS = [
    // Official Coldplay Music of the Spheres tour poster from India concerts
    poster:'https://img-cdn.publive.online/fit-in/1280x720/filters:format(webp)/elle-india/media/media_files/2025/01/29/XvmQaFUHvQ3G6nWRw3i6.jpg',
    fbPoster:makePoster('COLDPLAY','MUSIC OF THE SPHERES','#1e3a8a','#4c1d95','🌍')},
-   // Official Coldplay Music of the Spheres World Tour poster (from your screenshot)
-   // Official Coldplay Music of the Spheres World Tour - performer jumping, colorful crowd (from your screenshot)
-   poster:'https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=400&q=80',
-   fbPoster:makePoster('COLDPLAY','MUSIC OF THE SPHERES','#059669','#0284c7','🌐')},
 ];
 
 // ══════════════════════════════════════════
@@ -795,13 +791,127 @@ function eventCardHTML(ev,showPan=false){
 // ══════════════════════════════════════════
 function openTheatrePage(movieId){
   const movie=MOVIES.find(m=>m.id===movieId);if(!movie)return;
-  selectedMovie=movie;
+
+  // If movie has multiple languages, show language picker first
+  const langs = (movie.lang||'').split(',').map(l=>l.trim()).filter(Boolean);
+  if(langs.length > 1){
+    openLanguagePicker(movie, langs);
+    return;
+  }
+
+  // Single language — go straight to theatres
+  _openTheatrePageForMovie(movie, langs[0]||'');
+}
+
+function openLanguagePicker(movie, langs){
+  const existing = document.getElementById('langPickerOverlay');
+  if(existing) existing.remove();
+
+  const overlay = document.createElement('div');
+  overlay.id = 'langPickerOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:300;background:rgba(0,0,0,.5);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;animation:fadeInLang .28s ease';
+
+  // Format colours per language
+  const langPalette = {
+    'Hindi':    {bg:'var(--pastel-peach)', border:'#fca97e', emoji:'🇮🇳'},
+    'English':  {bg:'var(--pastel-blue)',  border:'#7ec8e3', emoji:'🌐'},
+    'Tamil':    {bg:'var(--pastel-pink)',  border:'#ff9ec7', emoji:'🌺'},
+    'Telugu':   {bg:'var(--pastel-purple)',border:'#c8a8e9', emoji:'✨'},
+    'Kannada':  {bg:'var(--pastel-yellow)',border:'#f5d76e', emoji:'🌟'},
+    'Malayalam':{bg:'var(--pastel-green)', border:'#8dd9b3', emoji:'🌿'},
+    'Bengali':  {bg:'var(--pastel-mint)',  border:'#8dd9b3', emoji:'🎋'},
+    'Marathi':  {bg:'var(--pastel-peach)', border:'#fca97e', emoji:'🏮'},
+    'Punjabi':  {bg:'var(--pastel-yellow)',border:'#f5d76e', emoji:'🌾'},
+    'Japanese': {bg:'var(--pastel-pink)',  border:'#ff9ec7', emoji:'🌸'},
+    'Multi':    {bg:'var(--pastel-lavender)',border:'#b8a0d6',emoji:'🌈'},
+  };
+  const defaultPalette = {bg:'var(--pastel-lavender)',border:'#c8a8e9',emoji:'🎬'};
+
+  // Also offer "original + sub" combos where relevant
+  const formats = [];
+  langs.forEach(lang => {
+    const l = lang.trim();
+    // For non-Hindi films add dubbed options
+    if(l === 'Hindi' || l === 'English' || l === 'Tamil' || l === 'Telugu' || l === 'Malayalam' || l === 'Kannada'){
+      formats.push({lang: l, label: l, note: 'Original'});
+    } else {
+      formats.push({lang: l, label: l, note: 'Dubbed'});
+    }
+    // Add "2D", "3D", "IMAX" variants subtly per most-hyped movies
+  });
+
+  const cards = formats.map(f => {
+    const pal = langPalette[f.lang] || defaultPalette;
+    return `
+    <button onclick="pickLanguage('${movie.id}','${f.lang}')"
+      style="display:flex;flex-direction:column;align-items:center;gap:8px;
+             padding:20px 16px;border-radius:20px;border:2px solid ${pal.border};
+             background:${pal.bg};cursor:pointer;transition:all .2s;min-width:110px;
+             font-family:'Inter',sans-serif;flex:1;"
+      onmouseover="this.style.transform='translateY(-4px) scale(1.04)';this.style.boxShadow='0 8px 24px rgba(0,0,0,.12)'"
+      onmouseout="this.style.transform='';this.style.boxShadow=''">
+      <div style="font-size:28px">${pal.emoji}</div>
+      <div style="font-weight:800;font-size:15px;color:#111">${f.label}</div>
+      <div style="font-size:10px;font-weight:600;color:#666;text-transform:uppercase;letter-spacing:.08em">${f.note}</div>
+    </button>`;
+  }).join('');
+
+  overlay.innerHTML = `
+  <style>
+    @keyframes fadeInLang{from{opacity:0}to{opacity:1}}
+    @keyframes popLang{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+  </style>
+  <div style="width:100%;max-width:520px;background:#fff;border-radius:28px;overflow:hidden;
+              box-shadow:0 32px 80px rgba(0,0,0,.22);animation:popLang .36s cubic-bezier(.34,1.56,.64,1) forwards">
+
+    <!-- Header with poster -->
+    <div style="position:relative;height:160px;overflow:hidden;background:#111">
+      <img src="${esc(movie.poster||movie.fbPoster||'')}" alt="${esc(movie.title)}"
+           style="width:100%;height:100%;object-fit:cover;opacity:.45"/>
+      <div style="position:absolute;inset:0;background:linear-gradient(to top,rgba(0,0,0,.7) 0%,transparent 50%)"></div>
+      <div style="position:absolute;bottom:0;left:0;right:0;padding:16px 20px;display:flex;align-items:flex-end;justify-content:space-between">
+        <div>
+          <div style="font-size:10px;font-weight:700;color:rgba(255,255,255,.6);text-transform:uppercase;letter-spacing:.12em;margin-bottom:4px">Choose Language</div>
+          <div style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;text-transform:uppercase;color:#fff;line-height:1">${esc(movie.title)}</div>
+        </div>
+        <button onclick="document.getElementById('langPickerOverlay').remove()"
+          style="width:34px;height:34px;border-radius:50%;border:1.5px solid rgba(255,255,255,.3);background:rgba(0,0,0,.4);
+                 color:#fff;font-size:16px;font-weight:300;cursor:pointer;display:flex;align-items:center;justify-content:center">×</button>
+      </div>
+    </div>
+
+    <!-- Language cards -->
+    <div style="padding:20px">
+      <div style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:16px">
+        ${cards}
+      </div>
+      <p style="text-align:center;font-size:11px;color:#9ca3af;font-weight:500">
+        Select a language to see available showtimes
+      </p>
+    </div>
+  </div>`;
+
+  document.body.appendChild(overlay);
+  overlay.addEventListener('click', e => { if(e.target === overlay) overlay.remove(); });
+}
+
+function pickLanguage(movieId, lang){
+  document.getElementById('langPickerOverlay')?.remove();
+  const movie = MOVIES.find(m=>m.id===movieId);
+  if(!movie) return;
+  _openTheatrePageForMovie(movie, lang);
+}
+
+function _openTheatrePageForMovie(movie, selectedLang){
+  selectedMovie = {...movie, selectedLang};
   showTheatreView();
+
 
   // Movie info bar
   $('mibThumb').innerHTML=`<img src="${esc(S.posters[movie.id]||movie.poster||movie.fbPoster||'')}" alt="${esc(movie.title)}"/>`;
   $('mibTitle').textContent=movie.title;
-  $('mibMeta').textContent=`${movie.sub} · ${S.city==='Everywhere'?'India':S.city}`;
+  const langTag = selectedLang ? ` · <span style="display:inline-flex;align-items:center;gap:4px;background:var(--pastel-purple);color:#111;font-size:11px;font-weight:800;padding:2px 10px;border-radius:999px">${esc(selectedLang)}</span>` : '';
+  $('mibMeta').innerHTML=`${esc(movie.sub)} · ${esc(S.city==='Everywhere'?'India':S.city)}${langTag}`;
 
   // Date pills — Today, Tomorrow, then next 5 days
   const dateRow=$('dateRow');
@@ -1282,6 +1392,24 @@ function seatClick(btn,id,ri,c){
     }
   }
   renderSeats(id);
+  updateViewFromSeatButton();
+}
+
+function updateViewFromSeatButton(){
+  const existing = document.getElementById('viewFromSeatBtn');
+  if(M.selected.length > 0 && !M.event?.pitSections){
+    if(!existing){
+      const btn = document.createElement('button');
+      btn.id = 'viewFromSeatBtn';
+      btn.className = 'view-seat-btn';
+      btn.innerHTML = '👁️ View from Seat';
+      btn.onclick = openViewFromSeat;
+      const footer = document.querySelector('.m-footer');
+      if(footer) footer.insertBefore(btn, footer.firstChild);
+    }
+  } else {
+    if(existing) existing.remove();
+  }
 }
 
 function updateFooterCinema(){
@@ -1304,6 +1432,314 @@ function updateFooterCinema(){
 // ══════════════════════════════════════════
 // SMART SCORING
 // ══════════════════════════════════════════
+
+// ══════════════════════════════════════════
+// VIEW FROM SEAT — Realistic 3D Cinema
+// ══════════════════════════════════════════
+function openViewFromSeat(){
+  const seat = M.selected[0];
+  if(!seat) return;
+
+  const row = seat[0];
+  const col = parseInt(seat.slice(1));
+  const rowIdx = ROWS.indexOf(row);
+
+  const overlay = document.createElement('div');
+  overlay.id = 'vfsOverlay';
+  overlay.style.cssText = 'position:fixed;inset:0;z-index:400;background:#000;display:flex;align-items:center;justify-content:center;animation:vfsFadeIn .4s ease';
+
+  overlay.innerHTML = `
+  <style>
+    @keyframes vfsFadeIn{from{opacity:0}to{opacity:1}}
+    @keyframes vfsSlideUp{from{transform:translateY(80px);opacity:0}to{transform:translateY(0);opacity:1}}
+    @keyframes screenGlow{0%,100%{opacity:.6}50%{opacity:.85}}
+    @keyframes ambientPulse{0%,100%{opacity:.6;transform:scale(1)}50%{opacity:.85;transform:scale(1.1)}}
+    @keyframes viewerPulse{0%,100%{box-shadow:0 0 20px rgba(82,143,245,.6)}50%{box-shadow:0 0 30px rgba(82,143,245,.8),0 0 50px rgba(82,143,245,.4)}}
+    @keyframes aisleGlow{0%,100%{opacity:.6}50%{opacity:1}}
+    
+    .vfs-container{position:relative;width:100%;height:100%;overflow:hidden}
+    .vfs-close-btn{position:absolute;top:20px;right:20px;z-index:50;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.15);color:#fff;font-size:20px;font-weight:300;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:all .2s}
+    .vfs-close-btn:hover{background:rgba(0,0,0,.9);transform:scale(1.08);border-color:rgba(255,255,255,.3)}
+    
+    .vfs-info-panel{position:absolute;bottom:20px;left:20px;right:20px;z-index:50;background:rgba(0,0,0,.85);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.12);border-radius:20px;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:20px;animation:vfsSlideUp .5s cubic-bezier(.16,1,.3,1) forwards}
+    
+    .vfs-info-left{display:flex;align-items:center;gap:16px}
+    .vfs-seat-badge{background:linear-gradient(135deg,#528ff5,#6366f1);padding:8px 16px;border-radius:12px;font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;color:#fff;text-transform:uppercase;letter-spacing:.05em;min-width:80px;text-align:center;box-shadow:0 4px 20px rgba(82,143,245,.3)}
+    .vfs-seat-details{display:flex;flex-direction:column;gap:4px}
+    .vfs-seat-label{font-size:11px;color:rgba(255,255,255,.5);font-weight:600;text-transform:uppercase;letter-spacing:.12em}
+    .vfs-seat-value{font-size:16px;color:#fff;font-weight:700}
+    .vfs-rating-stars{color:#fbbf24;font-size:18px;letter-spacing:2px}
+    
+    .vfs-controls{display:flex;gap:8px}
+    .vfs-row-selector{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:6px;display:flex;gap:4px;overflow-x:auto;max-width:400px}
+    .vfs-row-btn{min-width:36px;height:36px;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.5);font-size:13px;font-weight:800;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+    .vfs-row-btn:hover{background:rgba(255,255,255,.12);color:rgba(255,255,255,.8)}
+    .vfs-row-btn.active{background:linear-gradient(135deg,#528ff5,#6366f1);color:#fff;box-shadow:0 2px 8px rgba(82,143,245,.4)}
+    
+    .vfs-col-selector{display:flex;gap:4px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:12px;padding:6px}
+    .vfs-col-btn{width:36px;height:36px;border-radius:8px;border:none;background:transparent;color:rgba(255,255,255,.5);font-size:20px;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center}
+    .vfs-col-btn:hover{background:rgba(255,255,255,.12);transform:scale(1.1)}
+    
+    .cinema-scene{position:absolute;inset:0;perspective:1200px;perspective-origin:50% 50%;transform-style:preserve-3d}
+    .cinema-room{position:absolute;inset:0;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.16,1,.3,1)}
+    
+    .cinema-wall{position:absolute;background:linear-gradient(to bottom,#0a0a0a 0%,#050505 100%)}
+    .wall-left{width:40%;height:100%;left:0;top:0;transform:rotateY(15deg);transform-origin:right center;opacity:.4}
+    .wall-right{width:40%;height:100%;right:0;top:0;transform:rotateY(-15deg);transform-origin:left center;opacity:.4}
+    .wall-back{width:100%;height:40%;bottom:0;left:0;transform:rotateX(-8deg);transform-origin:top center;opacity:.3}
+    
+    .cinema-ceiling{position:absolute;top:0;left:0;right:0;height:25%;background:linear-gradient(to bottom,#0d0d0d 0%,transparent 100%);opacity:.6}
+    .cinema-floor{position:absolute;bottom:0;left:0;right:0;height:50%;background:linear-gradient(to top,#1a0505 0%,transparent 50%);transform:perspective(800px) rotateX(65deg);transform-origin:bottom center;opacity:.7}
+    
+    .screen-container{position:absolute;top:50%;left:50%;transform-style:preserve-3d;transition:all .7s cubic-bezier(.16,1,.3,1)}
+    .cinema-screen{position:relative;border-radius:6px;overflow:hidden;box-shadow:0 0 80px rgba(255,255,255,.15),0 0 160px rgba(255,255,255,.08),0 20px 100px rgba(0,0,0,.8);transform-style:preserve-3d;transition:all .7s cubic-bezier(.16,1,.3,1)}
+    .screen-content{width:100%;height:100%;position:relative;background:#000}
+    .screen-image{width:100%;height:100%;object-fit:cover;opacity:.92;filter:brightness(1.1) contrast(1.05)}
+    .screen-glow{position:absolute;inset:-40%;background:radial-gradient(ellipse at center,rgba(255,255,255,.12) 0%,transparent 60%);pointer-events:none;animation:screenGlow 4s ease-in-out infinite}
+    .screen-frame{position:absolute;inset:-8px;border:8px solid #111;border-radius:8px;box-shadow:inset 0 0 40px rgba(0,0,0,.8),0 0 20px rgba(0,0,0,.5)}
+    .screen-reflections{position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,transparent 30%,transparent 70%,rgba(255,255,255,.04) 100%);pointer-events:none}
+    .screen-ambient-light{position:absolute;inset:-100%;background:radial-gradient(ellipse at center,rgba(100,150,255,.08) 0%,transparent 50%);pointer-events:none;filter:blur(60px);animation:ambientPulse 3s ease-in-out infinite}
+    
+    .audience-container{position:absolute;bottom:8%;left:50%;transform:translateX(-50%);width:90%;display:flex;flex-direction:column;gap:0;align-items:center;pointer-events:none}
+    .audience-row{display:flex;gap:0;justify-content:center;align-items:flex-end;margin-bottom:0;transform-style:preserve-3d}
+    
+    .seat-head{position:relative;border-radius:50% 50% 0 0;transition:all .3s ease}
+    .seat-head::before{content:'';position:absolute;bottom:-5px;left:-8px;right:-8px;height:14px;background:#0a0a0a;border-radius:0;z-index:-1}
+    .seat-head.viewer{background:linear-gradient(135deg,#528ff5,#6366f1);box-shadow:0 0 20px rgba(82,143,245,.6),0 0 40px rgba(82,143,245,.3);animation:viewerPulse 2s ease-in-out infinite;transform:scale(1.15)}
+    
+    .aisle-light{position:absolute;width:4px;height:4px;border-radius:50%;background:#ff5555;box-shadow:0 0 10px rgba(255,85,85,.8);animation:aisleGlow 2s ease-in-out infinite}
+    
+    .vfs-help{position:absolute;top:20px;left:20px;z-index:50;background:rgba(0,0,0,.7);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.12);border-radius:16px;padding:12px 16px;max-width:280px}
+    .vfs-help-title{font-size:11px;font-weight:800;color:#fff;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px}
+    .vfs-help-item{font-size:12px;color:rgba(255,255,255,.65);margin-bottom:4px;display:flex;align-items:center;gap:8px}
+    .vfs-help-key{background:rgba(255,255,255,.12);padding:2px 6px;border-radius:4px;font-size:10px;font-weight:700;color:#fff;font-family:monospace}
+    
+    @media(max-width:768px){
+      .vfs-info-panel{flex-direction:column;align-items:stretch;bottom:10px;left:10px;right:10px;padding:14px 16px}
+      .vfs-info-left{flex-direction:column;align-items:flex-start;gap:12px}
+      .vfs-controls{flex-direction:column}
+      .vfs-row-selector{max-width:100%;overflow-x:auto}
+      .vfs-help{top:10px;left:10px;right:10px;max-width:none}
+    }
+  </style>
+  
+  <div class="vfs-container" id="vfsContainer">
+    <button class="vfs-close-btn" onclick="closeViewFromSeat()">×</button>
+    
+    <div class="vfs-help">
+      <div class="vfs-help-title">Controls</div>
+      <div class="vfs-help-item"><span class="vfs-help-key">←→</span> Change seat column</div>
+      <div class="vfs-help-item"><span class="vfs-help-key">A-M</span> Change row</div>
+      <div class="vfs-help-item"><span class="vfs-help-key">ESC</span> Close view</div>
+    </div>
+    
+    <div class="cinema-scene" id="cinemaScene">
+      <div class="cinema-room" id="cinemaRoom">
+        <div class="cinema-wall wall-left"></div>
+        <div class="cinema-wall wall-right"></div>
+        <div class="cinema-wall wall-back"></div>
+        <div class="cinema-ceiling"></div>
+        <div class="cinema-floor"></div>
+        
+        <div class="screen-container" id="screenContainer">
+          <div class="cinema-screen" id="cinemaScreen">
+            <div class="screen-content">
+              <div class="screen-glow"></div>
+              <div class="screen-ambient-light"></div>
+              ${M.event?.poster ? `<img class="screen-image" src="${M.event.poster}" alt="Screen"/>` : `<div class="screen-image" style="background:linear-gradient(135deg,#1a1a2e,#16213e,#0f3460);display:flex;align-items:center;justify-content:center;font-family:'Barlow Condensed',sans-serif;font-size:48px;font-weight:900;color:rgba(255,255,255,.2);text-transform:uppercase;letter-spacing:4px">SCREEN</div>`}
+              <div class="screen-reflections"></div>
+            </div>
+            <div class="screen-frame"></div>
+          </div>
+        </div>
+        
+        <div class="audience-container" id="audienceContainer"></div>
+        
+        <div class="aisle-light" style="bottom:5%;left:15%"></div>
+        <div class="aisle-light" style="bottom:5%;right:15%"></div>
+        <div class="aisle-light" style="bottom:12%;left:15%"></div>
+        <div class="aisle-light" style="bottom:12%;right:15%"></div>
+      </div>
+    </div>
+    
+    <div class="vfs-info-panel">
+      <div class="vfs-info-left">
+        <div class="vfs-seat-badge" id="vfsSeatBadge">${seat}</div>
+        <div>
+          <div class="vfs-seat-details">
+            <div class="vfs-seat-label">Row & Position</div>
+            <div class="vfs-seat-value" id="vfsPosition">Loading...</div>
+          </div>
+          <div class="vfs-seat-details" style="margin-top:8px">
+            <div class="vfs-seat-label">View Quality</div>
+            <div class="vfs-rating-stars" id="vfsRating">★★★★★</div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="vfs-controls">
+        <div class="vfs-row-selector" id="vfsRowSelector">
+          ${ROWS.map(r=>`<button class="vfs-row-btn${r===row?' active':''}" onclick="vfsChangeRow('${r}')">${r}</button>`).join('')}
+        </div>
+        <div class="vfs-col-selector">
+          <button class="vfs-col-btn" onclick="vfsChangeCol(-1)">←</button>
+          <button class="vfs-col-btn" onclick="vfsChangeCol(1)">→</button>
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+  document.body.appendChild(overlay);
+  
+  window._vfsCurrentRow = rowIdx;
+  window._vfsCurrentCol = col;
+  updateCinemaView(rowIdx, col);
+  
+  window._vfsKeyHandler = (e) => {
+    if(e.key === 'Escape') closeViewFromSeat();
+    if(e.key === 'ArrowLeft') vfsChangeCol(-1);
+    if(e.key === 'ArrowRight') vfsChangeCol(1);
+    const rowKey = e.key.toUpperCase();
+    if(ROWS.includes(rowKey)) vfsChangeRow(rowKey);
+  };
+  document.addEventListener('keydown', window._vfsKeyHandler);
+}
+
+function closeViewFromSeat(){
+  document.getElementById('vfsOverlay')?.remove();
+  if(window._vfsKeyHandler) document.removeEventListener('keydown', window._vfsKeyHandler);
+}
+
+function updateCinemaView(rowIdx, col){
+  const totalRows = ROWS.length;
+  const totalCols = COLS;
+  
+  const depthRatio = rowIdx / (totalRows - 1);
+  const lateralRatio = (col - (totalCols + 1) / 2) / ((totalCols - 1) / 2);
+  
+  const screenWidth = 85 - depthRatio * 55;
+  const screenHeight = 48 - depthRatio * 30;
+  const screenX = -lateralRatio * 35;
+  const screenY = -10 + depthRatio * 18;
+  const rotateX = 2 + depthRatio * 20;
+  const rotateY = lateralRatio * 25;
+  const skewX = lateralRatio * 6;
+  
+  const screenContainer = document.getElementById('screenContainer');
+  const cinemaScreen = document.getElementById('cinemaScreen');
+  const cinemaRoom = document.getElementById('cinemaRoom');
+  
+  if(screenContainer){
+    screenContainer.style.transform = `translate(-50%, -50%) translate(${screenX}%, ${screenY}%)`;
+  }
+  
+  if(cinemaScreen){
+    cinemaScreen.style.width = `${screenWidth}vw`;
+    cinemaScreen.style.height = `${screenHeight}vw`;
+    cinemaScreen.style.transform = `perspective(1200px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) skewX(${skewX}deg)`;
+  }
+  
+  if(cinemaRoom){
+    cinemaRoom.style.transform = `rotateX(${depthRatio * 2}deg) rotateY(${-lateralRatio * 3}deg)`;
+  }
+  
+  generateAudience(rowIdx, col);
+  updateViewInfo(rowIdx, col);
+}
+
+function generateAudience(viewerRowIdx, viewerCol){
+  const container = document.getElementById('audienceContainer');
+  if(!container) return;
+  
+  container.innerHTML = '';
+  const rowsToShow = Math.min(viewerRowIdx, 4);
+  if(rowsToShow === 0) return;
+  
+  for(let i = 0; i < rowsToShow; i++){
+    const rowDiv = document.createElement('div');
+    rowDiv.className = 'audience-row';
+    
+    const distFrac = i / rowsToShow;
+    const scale = 0.5 + distFrac * 0.5;
+    const headWidth = 22 + distFrac * 10;
+    const headHeight = 30 + distFrac * 15;
+    const gap = 3 + distFrac * 5;
+    const headsCount = Math.round(8 + i * 2);
+    
+    for(let j = 0; j < headsCount; j++){
+      const head = document.createElement('div');
+      head.className = 'seat-head';
+      head.style.width = `${headWidth}px`;
+      head.style.height = `${headHeight}px`;
+      head.style.marginLeft = `${gap}px`;
+      head.style.marginRight = `${gap}px`;
+      
+      const isViewer = i === rowsToShow - 1 && Math.abs(j - headsCount / 2) < 1;
+      if(isViewer) head.classList.add('viewer');
+      else {
+        head.style.background = `linear-gradient(to bottom, #${Math.floor(Math.random()*3+10).toString(16)}${Math.floor(Math.random()*3+10).toString(16)}${Math.floor(Math.random()*3+10).toString(16)}, #0a0a0a)`;
+      }
+      
+      rowDiv.appendChild(head);
+    }
+    
+    rowDiv.style.transform = `scale(${scale})`;
+    rowDiv.style.opacity = 0.6 + distFrac * 0.4;
+    rowDiv.style.marginBottom = `${-5 + i * 2}px`;
+    container.appendChild(rowDiv);
+  }
+}
+
+function updateViewInfo(rowIdx, col){
+  const row = ROWS[rowIdx];
+  const totalRows = ROWS.length;
+  const totalCols = COLS;
+  
+  const depthRatio = rowIdx / (totalRows - 1);
+  const lateralRatio = (col - (totalCols + 1) / 2) / ((totalCols - 1) / 2);
+  
+  const distLabel = depthRatio < 0.25 ? 'Front' : depthRatio < 0.6 ? 'Middle' : 'Back';
+  const sideLabel = Math.abs(lateralRatio) < 0.2 ? 'Center' 
+                  : Math.abs(lateralRatio) < 0.6 ? (lateralRatio < 0 ? 'Left-Center' : 'Right-Center')
+                  : (lateralRatio < 0 ? 'Far Left' : 'Far Right');
+  
+  const tierInfo = rowTierForEvent(row, M.event?.hype||3);
+  const isBest = BEST_ROWS.has(row);
+  const isCenter = col >= 6 && col <= 11;
+  
+  const stars = isBest && isCenter ? 5 : isBest || isCenter ? 4 : depthRatio > 0.7 ? 2 : 3;
+  const rating = '★'.repeat(stars) + '☆'.repeat(5 - stars);
+  
+  const posEl = document.getElementById('vfsPosition');
+  const ratingEl = document.getElementById('vfsRating');
+  const badgeEl = document.getElementById('vfsSeatBadge');
+  
+  if(posEl) posEl.textContent = `${distLabel} row · ${sideLabel} · ${tierInfo.tier}`;
+  if(ratingEl) ratingEl.textContent = rating;
+  if(badgeEl) badgeEl.textContent = `${row}${col}`;
+}
+
+function vfsChangeRow(rowLetter){
+  const newRowIdx = ROWS.indexOf(rowLetter);
+  if(newRowIdx < 0) return;
+  
+  window._vfsCurrentRow = newRowIdx;
+  updateCinemaView(newRowIdx, window._vfsCurrentCol);
+  
+  document.querySelectorAll('.vfs-row-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.textContent.trim() === rowLetter);
+  });
+}
+
+function vfsChangeCol(delta){
+  const newCol = Math.max(1, Math.min(COLS, window._vfsCurrentCol + delta));
+  if(newCol === window._vfsCurrentCol) return;
+  
+  window._vfsCurrentCol = newCol;
+  updateCinemaView(window._vfsCurrentRow, newCol);
+}
+
+
 function scoreBlock(ri,startCol,size,sold){
   const seg=SEGMENTS[segOf(startCol)],endCol=startCol+size-1;
   if(endCol>seg[1]||startCol<seg[0])return -Infinity;
@@ -1347,24 +1783,6 @@ function toggleAutoPick(){
   const btn=$('autoBtn'),ico=$('autoIco');
   if(M.autoPick){btn?.classList.add('on');if(ico)ico.textContent='⚡';if(!M.event?.pitSections)runAutoSelect('Auto-pick on.');}
   else{btn?.classList.remove('on');if(ico)ico.textContent='✦';M.selected=[];renderSeats();updateFooterCinema();}
-}
-
-// ══════════════════════════════════════════
-// CONCURRENT SIM
-// ══════════════════════════════════════════
-function simConcurrent(){
-  if(!M.event||M.event.pitSections)return;
-  const sold=getSold(M.event,M.showtime);
-  let victim=M.selected.find(s=>!sold.has(s));
-  if(!victim){for(const r of ROWS)for(let c=1;c<=COLS;c++){const id=`${r}${c}`;if(!sold.has(id)){victim=id;break;}}}
-  if(!victim)return toast('All seats taken!','warn');
-  addSold(M.event,M.showtime,[victim]);
-  const btn=$('seatGrid')?.querySelector(`[data-seat="${victim}"]`);
-  if(btn){btn.classList.add('shake');setTimeout(()=>btn.classList.remove('shake'),400);}
-  toast(`Seat ${victim} was just taken — re-optimizing!`,'warn');
-  announce(`Seat ${victim} taken. Re-optimizing.`);
-  if(M.selected.includes(victim)){M.selected=M.selected.filter(s=>s!==victim);setTimeout(()=>runAutoSelect(`Re-optimized.`),500);}
-  else renderSeats();
 }
 
 // ══════════════════════════════════════════
@@ -1562,7 +1980,6 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('partyMinus').addEventListener('click',()=>adjParty(-1));
   $('partyPlus').addEventListener('click',()=>adjParty(1));
   $('autoBtn').addEventListener('click',toggleAutoPick);
-  $('simBtn').addEventListener('click',simConcurrent);
   $('bookBtn').addEventListener('click',confirmBooking);
   $('guestNote').addEventListener('input',e=>{if(!M.event)return;S.notes[M.event.id]=e.target.value;saveState();});
 

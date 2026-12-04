@@ -3,7 +3,20 @@
    #f5f5f3 background · Black/white palette
    Bold condensed serif · Floating black pill nav
    Rich transitions · Concert pit map support
+   Pastel accents for warmth & playfulness
 ═══════════════════════════════════════════ */
+
+:root{
+  --pastel-pink: #ffc6d9;
+  --pastel-purple: #d4b5f2;
+  --pastel-blue: #b8dff0;
+  --pastel-green: #c8f0d4;
+  --pastel-yellow: #fff4b8;
+  --pastel-peach: #ffd4c4;
+  --pastel-lavender: #e8d9f7;
+  --pastel-mint: #d4f5e9;
+}
+
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
 body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
@@ -70,8 +83,8 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 ════════════════════════════════ */
 .hero{max-width:1280px;margin:0 auto;padding:52px 20px 16px;display:flex;gap:0;align-items:flex-end;position:relative;min-height:340px;overflow:hidden}
 .hero-text{flex-shrink:0;max-width:300px;position:relative;z-index:10;padding-bottom:24px}
-.hero-badge{display:inline-flex;align-items:center;gap:6px;background:#111;color:#fff;font-size:11px;font-weight:800;padding:6px 13px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px;box-shadow:0 2px 8px rgba(0,0,0,.12)}
-.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:#4ade80;animation:blink 1.4s ease-in-out infinite;box-shadow:0 0 8px rgba(74,222,128,.6)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:linear-gradient(135deg,var(--pastel-green),var(--pastel-mint));color:#111;font-size:11px;font-weight:800;padding:6px 13px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em;margin-bottom:16px;box-shadow:0 2px 8px rgba(200,240,212,.4)}
+.hero-badge-dot{width:6px;height:6px;border-radius:50%;background:#22c55e;animation:blink 1.4s ease-in-out infinite;box-shadow:0 0 8px rgba(34,197,94,.6)}
 @keyframes blink{0%,100%{opacity:1}50%{opacity:.35}}
 .hero-h1{font-family:'Barlow Condensed',sans-serif;font-size:clamp(48px,7vw,80px);font-weight:900;text-transform:uppercase;line-height:.95;letter-spacing:-1px;color:#111;margin-bottom:10px}
 .hero-sub{font-size:13px;color:#6b7280;font-weight:500}
@@ -110,8 +123,8 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 ════════════════════════════════ */
 .pills-row{max-width:1280px;margin:16px auto 0;padding:0 20px;display:flex;flex-wrap:wrap;gap:8px}
 .city-pill{padding:7px 18px;border-radius:999px;font-size:13px;font-weight:700;border:1.5px solid #e5e7eb;color:#6b7280;background:#fff;cursor:pointer;white-space:nowrap;transition:all .18s}
-.city-pill:hover{background:#f3f4f6;color:#111;border-color:#d1d5db}
-.city-pill.active{background:#111;color:#fff;border-color:#111;transform:scale(1.03);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.city-pill:hover{background:var(--pastel-blue);color:#111;border-color:var(--pastel-blue)}
+.city-pill.active{background:linear-gradient(135deg,var(--pastel-purple),var(--pastel-pink));color:#111;border-color:transparent;transform:scale(1.03);box-shadow:0 2px 8px rgba(212,181,242,.3)}
 
 /* ════════════════════════════════
    TABS (Movies / Events)
@@ -119,7 +132,7 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 .tabs-wrap{max-width:1280px;margin:20px auto 0;padding:0 20px;display:flex;align-items:center;gap:0;border-bottom:2px solid #e5e7eb}
 .tab-btn{padding:10px 24px;font-size:15px;font-weight:800;color:#9ca3af;cursor:pointer;background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-2px;transition:color .18s,border-color .18s;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;letter-spacing:.04em}
 .tab-btn:hover{color:#374151}
-.tab-btn.active{color:#111;border-bottom-color:#111}
+.tab-btn.active{color:#111;border-bottom-color:var(--pastel-purple)}
 
 /* ════════════════════════════════
    CONTENT WRAPPER
@@ -158,8 +171,8 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:10px;font-weight:700;line-height:1.4;backdrop-filter:blur(8px)}
 .b-white{background:rgba(255,255,255,.9);color:#111}
 .b-black{background:rgba(17,17,17,.88);color:#fff}
-.b-green{background:rgba(0,0,0,.8);color:#4ade80}
-.b-amber{background:rgba(180,83,9,.88);color:#fff}
+.b-green{background:rgba(200,240,212,.95);color:#166534}
+.b-amber{background:rgba(255,212,196,.95);color:#9a3412}
 .e-card-meta{position:absolute;bottom:9px;left:9px;right:9px;z-index:2;display:flex;align-items:center;justify-content:space-between}
 .e-card-going{display:flex;align-items:center;gap:5px;background:rgba(255,255,255,.9);backdrop-filter:blur(8px);border-radius:999px;padding:3px 9px;font-size:10px;font-weight:600;color:#111}
 .going-dot{width:5px;height:5px;border-radius:50%;background:#4ade80;flex-shrink:0}
@@ -279,7 +292,7 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 .seat-btn:focus-visible{outline:2px solid #111;outline-offset:2px}
 .s-av{background:#fff;border-color:#d1d5db;color:#374151}.s-av:hover{background:#f3f4f6;border-color:#111;transform:scale(1.18)}
 .s-bs{background:#fffbeb;border-color:#f59e0b;color:#92400e}.s-bs:hover{background:#fef3c7;transform:scale(1.18)}
-.s-sl{background:#111;border-color:#111;color:#fff;font-weight:900;transform:scale(1.1)}.s-sl:hover{background:#333}
+.s-sl{background:linear-gradient(135deg,var(--pastel-purple),var(--pastel-pink));border-color:transparent;color:#111;font-weight:900;transform:scale(1.1);box-shadow:0 2px 6px rgba(212,181,242,.4)}.s-sl:hover{background:linear-gradient(135deg,#c8a8e9,#ff9ec7)}
 .s-so{background:#f9fafb;border-color:#e5e7eb;color:#d1d5db;cursor:not-allowed}
 
 /* ── Concert PIT map ── */
@@ -312,6 +325,29 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 /* shake */
 @keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
 .shake{animation:shake .32s ease}
+
+/* View from seat button */
+.view-seat-btn{
+  padding:10px 18px;
+  border-radius:999px;
+  background:#528ff5;
+  color:#fff;
+  font-size:13px;
+  font-weight:800;
+  border:none;
+  cursor:pointer;
+  transition:all .18s;
+  box-shadow:0 2px 8px rgba(82,143,245,.25);
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  font-family:'Inter',sans-serif;
+}
+.view-seat-btn:hover{
+  background:#3a7de8;
+  transform:translateY(-1px);
+  box-shadow:0 4px 16px rgba(82,143,245,.35);
+}
 
 /* Modal footer */
 .m-footer{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;padding:13px 22px;border-top:1px solid #f3f4f6;background:#fafafa}
