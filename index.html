@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShowSpark India — Book Movies & Events</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,700;0,800;0,900;1,700;1,800;1,900&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="style.css"/>
+  <!-- Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- Firebase (fallback) -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
+    import { getAuth, RecaptchaVerifier, signInWithPhoneNumber, signInWithEmailAndPassword, createUserWithEmailAndPassword, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
+
+    // ── Supabase config (primary authentication) ──
+    const SUPABASE_URL = 'https://your-project.supabase.co';
+    const SUPABASE_ANON_KEY = 'your-anon-key-here';
+    
+    // Initialize Supabase
+    if (window.supabase) {
+      window.__supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      console.log('Supabase initialized');
+    }
+
+    // ── Firebase config (fallback) ──
+    // Using mock mode - no real Firebase needed
+    const firebaseConfig = null;
+
+    // Set Firebase as failed so app uses mock auth immediately
+    window.__firebaseFailed = true;
+    
+    // No Firebase initialization - go straight to mock/Supabase auth
+  </script>
+  <!-- Razorpay -->
+  <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+</head>
+<body>
+
+<!-- ░░ TOAST ░░ -->
+<div id="toastWrap"></div>
+<!-- ░░ ARIA ░░ -->
+<div id="ariaLive" class="sr-only" aria-live="assertive" aria-atomic="true"></div>
+
+<!-- ══════════════════════════════════════
+     NAV
+══════════════════════════════════════ -->
+<nav class="nav">
+  <div class="nav-inner">
+    <a href="#" class="nav-logo" onclick="navHome(event)">
+      <div class="nav-logo-icon">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round">
+          <path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4"/>
+        </svg>
+      </div>
+      <span class="nav-wordmark">ShowSpark</span>
+    </a>
+
+    <!-- Category nav -->
+    <div class="nav-links" id="navLinks">
+      <button class="nav-link active" data-nav="movies">Movies</button>
+      <button class="nav-link" data-nav="events">Events</button>
+      <button class="nav-link" data-nav="comedy">Comedy</button>
+      <button class="nav-link" data-nav="sports">Sports</button>
+      <button class="nav-link" data-nav="plays">Plays</button>
+    </div>
+
+    <div class="nav-actions">
+      <button id="myPassesBtn" class="btn btn-out">🎟 My Passes <span id="passCount" class="pass-cnt">0</span></button>
+      <button id="signInBtn" class="btn btn-blk" onclick="openLogin()">Sign In</button>
+    </div>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     HOME VIEW
+══════════════════════════════════════ -->
+<div id="homeView">
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-text">
+      <div class="hero-badge"><div class="hero-badge-dot"></div>Live Booking</div>
+      <h1 class="hero-h1">A MILLION<br/>REASONS<br/>TO HANG</h1>
+      <p class="hero-sub">For any occasion, big or small</p>
+    </div>
+    <div class="fan-stage" id="fanStage"></div>
+  </div>
+
+  <!-- CITY MARQUEE -->
+  <div class="marquee-section">
+    <p class="marquee-label">The best events in your city</p>
+    <div class="marquee-outer">
+      <div class="marquee-track" id="marqueeTrack"></div>
+    </div>
+  </div>
+
+  <!-- CITY PILLS -->
+  <div class="pills-row" id="cityPills"></div>
+
+  <!-- TABS -->
+  <div class="tabs-wrap">
+    <button class="tab-btn active" data-tab="movies">🎬 Movies</button>
+    <button class="tab-btn" data-tab="events">🎤 Events & Concerts</button>
+  </div>
+
+  <!-- CONTENT -->
+  <div class="content-wrap">
+    <div class="section-head">
+      <h2 class="section-title" id="cityHeading">Movies in Mumbai</h2>
+      <span class="section-count" id="evtCount"></span>
+    </div>
+    <div class="cards-grid" id="eventGrid"></div>
+
+    <!-- Pan-India (events tab only) -->
+    <div class="pan-section" id="panSection" style="display:none">
+      <span class="pan-label">Everywhere / Pan-India</span>
+      <h2 class="section-title" style="margin-bottom:20px">Touring Blockbusters & National Acts</h2>
+      <div class="cards-grid" id="panGrid"></div>
+    </div>
+  </div>
+
+  <!-- TOURING NOW — parallax horizontal strip -->
+  <section class="touring-section" id="touringSection">
+    <div class="touring-inner">
+      <div class="touring-head">
+        <span class="touring-title">🎪 Touring India Now</span>
+        <span class="touring-sub">Move your cursor ← → to explore</span>
+      </div>
+    </div>
+    <div class="touring-stage-wrap">
+      <div class="touring-stage" id="touringStage"></div>
+    </div>
+  </section>
+
+</div><!-- /homeView -->
+
+<!-- ══════════════════════════════════════
+     THEATRE PAGE  (movies step 2)
+══════════════════════════════════════ -->
+<div id="theatreView" style="display:none">
+  <div class="content-wrap">
+
+    <button class="back-btn" id="backBtn">← Back to Movies</button>
+
+    <!-- Movie info bar -->
+    <div class="movie-info-bar">
+      <div style="width:52px;height:74px;border-radius:8px;overflow:hidden;flex-shrink:0" id="mibThumb"></div>
+      <div>
+        <div class="mib-title" id="mibTitle"></div>
+        <div class="mib-meta" id="mibMeta"></div>
+      </div>
+    </div>
+
+    <!-- Date selector -->
+    <div class="date-row" id="dateRow"></div>
+
+    <!-- Theatre blocks -->
+    <div id="theatreList"></div>
+
+  </div>
+</div><!-- /theatreView -->
+
+<!-- ══════════════════════════════════════
+     BOOKING MODAL
+══════════════════════════════════════ -->
+<div id="bookingOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="mTitleEl">
+  <div class="modal-box">
+
+    <!-- Hero -->
+    <div class="m-hero">
+      <img id="mHeroImg" src="" alt=""/>
+      <div class="m-hero-grad"></div>
+      <button id="mCloseBtn" class="m-close" aria-label="Close">✕</button>
+      <div class="m-hero-info">
+        <div class="m-thumb" id="mThumb"></div>
+        <div>
+          <div class="m-cat" id="mCat"></div>
+          <div class="m-title" id="mTitleEl"></div>
+          <div class="m-venue" id="mVenueEl"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls -->
+    <div class="m-controls">
+      <div>
+        <div class="ctrl-lbl">Showtime</div>
+        <div class="st-pills" id="stPills"></div>
+      </div>
+      <div>
+        <div class="ctrl-lbl">Party Size</div>
+        <div class="party-ctr">
+          <button class="p-btn" id="partyMinus">−</button>
+          <span class="p-num" id="partyNumEl">2</span>
+          <button class="p-btn" id="partyPlus">+</button>
+        </div>
+      </div>
+      <div>
+        <div class="ctrl-lbl">Auto-pick</div>
+        <button class="auto-btn on" id="autoBtn"><span id="autoIco">⚡</span> Bestseller</button>
+      </div>
+      <button class="sim-btn" id="simBtn">⚡ Simulate Concurrent</button>
+    </div>
+
+    <!-- Seat Area -->
+    <div class="seat-area">
+
+      <!-- Cinema rows -->
+      <div id="cinemaSeatWrap" class="cinema-seat-wrap">
+        <div class="screen-wrap">
+          <div class="screen-bar"></div>
+          <p class="screen-txt">All eyes this way please</p>
+        </div>
+        <div class="seat-legend">
+          <span class="leg-item"><span class="leg-box l-av"></span>Available</span>
+          <span class="leg-item"><span class="leg-box l-bs"></span>Bestseller</span>
+          <span class="leg-item"><span class="leg-box l-sl"></span>Selected</span>
+          <span class="leg-item"><span class="leg-box l-so"></span>Sold</span>
+          <span class="leg-item" style="color:#9ca3af">
+            Keys:&nbsp;<kbd style="background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:10px">↑↓←→</kbd>&nbsp;
+                      <kbd style="background:#f3f4f6;padding:2px 6px;border-radius:4px;font-size:10px">1–6</kbd>
+          </span>
+        </div>
+        <div id="seatGrid" role="grid" aria-label="Cinema seat map"></div>
+      </div>
+
+      <!-- Concert PIT -->
+      <div id="pitWrap" style="display:none">
+        <div class="pit-wrap" id="pitInner"></div>
+      </div>
+
+    </div><!-- /seat-area -->
+
+    <!-- Footer -->
+    <div class="m-footer">
+      <div class="note-wrap">
+        <label for="guestNote">Squad Note</label>
+        <input id="guestNote" class="note-input" type="text" maxlength="80" placeholder="e.g. Grabbing samosas first 🧡"/>
+      </div>
+      <div class="price-cta">
+        <div class="price-block">
+          <div class="seat-sum-txt" id="seatSumTxt">No seats selected</div>
+          <div class="price-tot" id="priceTot">₹0</div>
+        </div>
+        <button id="bookBtn" disabled>Book Now →</button>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PASS MODAL
+══════════════════════════════════════ -->
+<div id="passOverlay" class="pass-ov" role="dialog" aria-modal="true">
+  <div class="pass-box">
+    <div class="pass-inner" id="passInner"></div>
+    <div class="pass-actions">
+      <button class="pass-btn pb-out" id="passCloseBtn">Close</button>
+      <button class="pass-btn pb-blk" id="viewAllBtn">View All Passes</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     ALL PASSES DRAWER
+══════════════════════════════════════ -->
+<div id="drawerOverlay" class="drawer-ov" role="dialog" aria-modal="true">
+  <div class="drawer-box">
+    <div class="drawer-head">
+      <span class="drawer-title">My Passes</span>
+      <button class="drawer-close" id="drawerCloseBtn">✕</button>
+    </div>
+    <div class="drawer-body" id="drawerBody"></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     LOGIN MODAL — OTP + Email/Password + Google
+══════════════════════════════════════ -->
+<div id="loginOverlay" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="loginTitle" style="align-items:center;padding:16px">
+  <div style="width:100%;max-width:400px;background:#fff;border-radius:28px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.22);animation:slideUp .4s cubic-bezier(.16,1,.3,1)">
+    <!-- Header -->
+    <div style="padding:32px 32px 0;text-align:center">
+      <div style="width:48px;height:48px;border-radius:14px;background:#111;display:flex;align-items:center;justify-content:center;margin:0 auto 14px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5" stroke-linecap="round"><path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4"/></svg>
+      </div>
+      <h2 id="loginTitle" style="font-family:'Barlow Condensed',sans-serif;font-size:28px;font-weight:900;font-style:italic;text-transform:uppercase;margin-bottom:4px;color:#111">Welcome Back</h2>
+      <p style="font-size:13px;color:#9ca3af;font-weight:500">Sign in to book tickets &amp; manage passes</p>
+    </div>
+
+    <!-- Mode tabs -->
+    <div style="display:flex;margin:22px 32px 0;border-bottom:2px solid #f3f4f6">
+      <button id="tabOtp"   onclick="switchLoginTab('otp')"   style="flex:1;padding:9px 4px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;font-style:italic;text-transform:uppercase;background:none;border:none;border-bottom:2.5px solid #111;margin-bottom:-2px;cursor:pointer;color:#111">📱 OTP</button>
+      <button id="tabEmail" onclick="switchLoginTab('email')" style="flex:1;padding:9px 4px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;font-style:italic;text-transform:uppercase;background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-2px;cursor:pointer;color:#9ca3af">✉️ Email</button>
+      <button id="tabReg"   onclick="switchLoginTab('reg')"   style="flex:1;padding:9px 4px;font-family:'Barlow Condensed',sans-serif;font-size:16px;font-weight:900;font-style:italic;text-transform:uppercase;background:none;border:none;border-bottom:2.5px solid transparent;margin-bottom:-2px;cursor:pointer;color:#9ca3af">✨ Sign Up</button>
+    </div>
+
+    <!-- OTP Panel -->
+    <div id="panelOtp" style="padding:22px 32px 0">
+      <div id="otpStep1">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;display:block;margin-bottom:6px">Mobile Number</label>
+        <div style="display:flex;gap:8px;margin-bottom:14px">
+          <span style="padding:11px 12px;border:1.5px solid #e5e7eb;border-radius:12px;font-size:14px;font-weight:700;color:#374151;background:#fafafa">🇮🇳 +91</span>
+          <input id="phoneNum" type="tel" maxlength="10" placeholder="98765 43210" style="flex:1;border:1.5px solid #e5e7eb;border-radius:12px;padding:11px 14px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .18s" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+        </div>
+        <!-- reCAPTCHA container (Firebase invisible recaptcha mounts here) -->
+        <div id="recaptchaContainer"></div>
+        <button onclick="sendOtp()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;font-style:italic">Send OTP →</button>
+      </div>
+      <div id="otpStep2" style="display:none">
+        <p style="font-size:13px;color:#374151;font-weight:600;margin-bottom:12px">Enter the 6-digit OTP sent to your phone</p>
+        <div style="display:flex;gap:8px;justify-content:center;margin-bottom:16px">
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+          <input class="otp-box" maxlength="1" type="tel" inputmode="numeric"/>
+        </div>
+        <button onclick="verifyOtp()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;font-style:italic">Verify OTP →</button>
+        <p style="text-align:center;margin-top:12px;font-size:12px;color:#9ca3af">Didn't get it? <button onclick="sendOtp()" style="background:none;border:none;cursor:pointer;font-weight:700;color:#111;font-size:12px;text-decoration:underline">Resend</button></p>
+      </div>
+    </div>
+
+    <!-- Email Sign-In Panel -->
+    <div id="panelEmail" style="padding:22px 32px 0;display:none">
+      <div style="margin-bottom:14px">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;display:block;margin-bottom:6px">Email</label>
+        <input id="loginEmail" type="email" placeholder="you@example.com" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:11px 14px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .18s" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+      </div>
+      <div style="margin-bottom:18px">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;display:block;margin-bottom:6px">Password</label>
+        <input id="loginPass" type="password" placeholder="••••••••" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:11px 14px;font-size:14px;font-family:'Inter',sans-serif;outline:none;transition:border-color .18s" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+      </div>
+      <button onclick="doLogin()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;font-style:italic">Sign In →</button>
+      <p style="text-align:center;font-size:12px;color:#9ca3af;margin-top:12px">Forgot password? <button onclick="doForgotPassword()" style="background:none;border:none;cursor:pointer;font-weight:700;color:#111;font-size:12px;text-decoration:underline">Reset</button></p>
+    </div>
+
+    <!-- Register Panel -->
+    <div id="panelReg" style="padding:22px 32px 0;display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px">
+        <div>
+          <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;display:block;margin-bottom:5px">First Name</label>
+          <input id="regFirst" type="text" placeholder="Priyansh" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+        </div>
+        <div>
+          <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;display:block;margin-bottom:5px">Last Name</label>
+          <input id="regLast" type="text" placeholder="Singh" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+        </div>
+      </div>
+      <div style="margin-bottom:12px">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;display:block;margin-bottom:5px">Email</label>
+        <input id="regEmail" type="email" placeholder="you@example.com" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+      </div>
+      <div style="margin-bottom:16px">
+        <label style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;display:block;margin-bottom:5px">Password</label>
+        <input id="regPass" type="password" placeholder="Min 8 characters" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 12px;font-size:13px;font-family:'Inter',sans-serif;outline:none" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+      </div>
+      <button onclick="doRegister()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;font-family:'Barlow Condensed',sans-serif;text-transform:uppercase;font-style:italic">Create Account →</button>
+    </div>
+
+    <!-- Social -->
+    <div style="padding:18px 32px;display:flex;align-items:center;gap:10px">
+      <div style="flex:1;height:1px;background:#f3f4f6"></div>
+      <span style="font-size:11px;font-weight:700;color:#d1d5db;text-transform:uppercase;letter-spacing:.08em">or</span>
+      <div style="flex:1;height:1px;background:#f3f4f6"></div>
+    </div>
+    <div style="padding:0 32px 10px;display:flex;gap:8px">
+      <button onclick="doGoogleLogin()" style="flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">
+        <svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+        Google
+      </button>
+      <button onclick="doSocialLogin('Apple')" style="flex:1;padding:10px 8px;border-radius:12px;border:1.5px solid #e5e7eb;background:#fff;font-size:12px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;transition:background .15s" onmouseover="this.style.background='#f9fafb'" onmouseout="this.style.background='#fff'">🍎 Apple</button>
+    </div>
+    <div style="padding:4px 32px 24px;text-align:center">
+      <button onclick="closeLogin()" style="background:none;border:none;cursor:pointer;font-size:13px;color:#9ca3af;font-weight:500">Skip for now →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     PAYMENT MODAL
+══════════════════════════════════════ -->
+<!-- ═══════════ RAZORPAY-STYLE PAYMENT GATEWAY ═══════════ -->
+<div id="paymentOverlay" style="position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.62);backdrop-filter:blur(8px);display:none;align-items:flex-end;justify-content:center">
+
+  <!-- Bottom-sheet container (mimics real Razorpay) -->
+  <div id="rzpSheet" style="width:100%;max-width:480px;background:#fff;border-radius:24px 24px 0 0;overflow:hidden;box-shadow:0 -16px 60px rgba(0,0,0,.28);animation:rzpUp .38s cubic-bezier(.16,1,.3,1) forwards;position:relative;max-height:92vh;overflow-y:auto">
+    <style>
+      @keyframes rzpUp{from{transform:translateY(80px);opacity:0}to{transform:translateY(0);opacity:1}}
+      @keyframes rzpSpin{to{transform:rotate(360deg)}}
+      @keyframes rzpPop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+      .rzp-method-btn{width:100%;padding:13px 16px;border-radius:14px;border:1.5px solid #e5e7eb;background:#fff;text-align:left;cursor:pointer;display:flex;align-items:center;gap:12px;font-family:'Inter',sans-serif;transition:border-color .15s,background .15s;margin-bottom:8px}
+      .rzp-method-btn:hover{border-color:#528ff5;background:#f0f5ff}
+      .rzp-method-btn.selected{border-color:#528ff5;background:#eef3ff}
+      .rzp-method-icon{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+      .rzp-method-label{font-size:14px;font-weight:700;color:#111}
+      .rzp-method-sub{font-size:11px;color:#9ca3af;font-weight:500}
+      .rzp-pay-btn{width:100%;padding:15px;border-radius:999px;background:#528ff5;color:#fff;font-size:15px;font-weight:800;border:none;cursor:pointer;transition:all .18s;display:flex;align-items:center;justify-content:center;gap:8px;font-family:'Inter',sans-serif}
+      .rzp-pay-btn:hover{background:#3a7de8;transform:translateY(-1px);box-shadow:0 6px 20px rgba(82,143,245,.35)}
+      .rzp-pay-btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+    </style>
+
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:20px 20px 0">
+      <div style="display:flex;align-items:center;gap:10px">
+        <!-- Razorpay logo replica -->
+        <div style="display:flex;align-items:center;gap:5px">
+          <svg width="22" height="22" viewBox="0 0 36 36" fill="none"><path d="M18 0L0 36h13.5L18 24l4.5 12H36L18 0z" fill="#528FF5"/></svg>
+          <span style="font-size:16px;font-weight:800;color:#111;letter-spacing:-.3px">razorpay</span>
+        </div>
+        <span style="font-size:11px;color:#9ca3af;font-weight:500">· Secure Checkout</span>
+      </div>
+      <button onclick="closePayment()" style="width:34px;height:34px;border-radius:50%;border:1.5px solid #e5e7eb;background:#fff;font-size:15px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#6b7280">✕</button>
+    </div>
+
+    <!-- Order Summary strip -->
+    <div id="paymentSummary" style="margin:14px 20px;background:#f8faff;border:1.5px solid #dce9ff;border-radius:14px;padding:13px 14px;font-size:13px"></div>
+
+    <!-- Amount + merchant -->
+    <div style="padding:0 20px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-top:1px solid #f3f4f6;border-bottom:1px solid #f3f4f6">
+        <div>
+          <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af">Total payable</div>
+          <div style="font-size:10px;color:#9ca3af;margin-top:1px">incl. 3% convenience fee</div>
+        </div>
+        <span id="paymentAmount" style="font-family:'Barlow Condensed',sans-serif;font-size:30px;font-weight:900;color:#111">₹0</span>
+      </div>
+    </div>
+
+    <!-- Payment method tabs: UPI / Card / Net Banking / Wallet -->
+    <div id="rzpMethodArea" style="padding:0 20px 20px">
+
+      <!-- UPI section (shown by default) -->
+      <div id="rzpUpiSection">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin-bottom:10px">Pay via UPI</div>
+        <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+          <button onclick="rzpSelectUpiApp('gpay')"   class="rzp-method-btn" id="rzpGpay"   style="width:auto;flex:1;min-width:80px;padding:10px;justify-content:center;flex-direction:column;text-align:center;gap:4px"><div style="font-size:22px">🟢</div><div style="font-size:11px;font-weight:700">Google Pay</div></button>
+          <button onclick="rzpSelectUpiApp('phonepe')" class="rzp-method-btn" id="rzpPhonepe" style="width:auto;flex:1;min-width:80px;padding:10px;justify-content:center;flex-direction:column;text-align:center;gap:4px"><div style="font-size:22px">💜</div><div style="font-size:11px;font-weight:700">PhonePe</div></button>
+          <button onclick="rzpSelectUpiApp('paytm')"  class="rzp-method-btn" id="rzpPaytm"  style="width:auto;flex:1;min-width:80px;padding:10px;justify-content:center;flex-direction:column;text-align:center;gap:4px"><div style="font-size:22px">🔵</div><div style="font-size:11px;font-weight:700">Paytm</div></button>
+          <button onclick="rzpSelectUpiApp('bhim')"   class="rzp-method-btn" id="rzpBhim"   style="width:auto;flex:1;min-width:80px;padding:10px;justify-content:center;flex-direction:column;text-align:center;gap:4px"><div style="font-size:22px">🇮🇳</div><div style="font-size:11px;font-weight:700">BHIM</div></button>
+        </div>
+        <div style="text-align:center;font-size:12px;color:#9ca3af;font-weight:600;margin-bottom:10px">— or enter UPI ID —</div>
+        <div style="display:flex;gap:8px;margin-bottom:16px">
+          <input id="upiId" type="text" placeholder="yourname@okaxis" style="flex:1;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 14px;font-size:13px;font-family:'Inter',sans-serif;outline:none;transition:border-color .18s;color:#111" onfocus="this.style.borderColor='#528ff5'" onblur="this.style.borderColor='#e5e7eb'"/>
+          <button onclick="rzpVerifyUpi()" style="padding:10px 16px;border-radius:12px;border:1.5px solid #528ff5;background:#fff;color:#528ff5;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;white-space:nowrap" onmouseover="this.style.background='#eef3ff'" onmouseout="this.style.background='#fff'">Verify</button>
+        </div>
+      </div>
+
+      <!-- Other methods row -->
+      <div style="display:flex;gap:8px;margin-bottom:16px">
+        <button onclick="rzpSwitchMethod('card')"    class="rzp-method-btn" style="flex:1;padding:10px 12px;justify-content:center;flex-direction:column;text-align:center;gap:3px"><div style="font-size:18px">💳</div><div style="font-size:11px;font-weight:700">Card</div></button>
+        <button onclick="rzpSwitchMethod('netbank')" class="rzp-method-btn" style="flex:1;padding:10px 12px;justify-content:center;flex-direction:column;text-align:center;gap:3px"><div style="font-size:18px">🏦</div><div style="font-size:11px;font-weight:700">Net Banking</div></button>
+        <button onclick="rzpSwitchMethod('wallet')"  class="rzp-method-btn" style="flex:1;padding:10px 12px;justify-content:center;flex-direction:column;text-align:center;gap:3px"><div style="font-size:18px">👛</div><div style="font-size:11px;font-weight:700">Wallet</div></button>
+      </div>
+
+      <!-- Pay button -->
+      <button id="rzpPayBtn" class="rzp-pay-btn" onclick="initiateRazorpay('upi')">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Pay Securely
+      </button>
+
+      <p style="text-align:center;font-size:11px;color:#b0b7c3;margin-top:10px;font-weight:500">🔒 256-bit SSL · PCI DSS Level 1 · Powered by Razorpay</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CANCEL CONFIRM DIALOG ═══════════ -->
+<div id="cancelConfirmOverlay" style="position:fixed;inset:0;z-index:250;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px">
+  <div id="cancelConfirmBox" style="width:100%;max-width:380px;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.24);animation:rzpPop .38s cubic-bezier(.34,1.56,.64,1) forwards">
+    <div style="padding:28px">
+      <div style="text-align:center;margin-bottom:20px">
+        <div style="font-size:40px;margin-bottom:10px">🎟️</div>
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;text-transform:uppercase;color:#111;margin-bottom:6px">Cancel Booking?</h3>
+        <p id="cancelConfirmText" style="font-size:13px;color:#6b7280;line-height:1.5;font-weight:500"></p>
+      </div>
+      <div style="background:#fffbeb;border:1.5px solid #fde68a;border-radius:12px;padding:12px 14px;margin-bottom:20px">
+        <p style="font-size:12px;color:#92400e;font-weight:600;line-height:1.5">⚠️ Refund of <strong id="cancelRefundAmt"></strong> will be credited to your original payment method within <strong>4–5 business days</strong>. Convenience fee (3%) is non-refundable.</p>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button onclick="closeCancelConfirm()" style="flex:1;padding:12px;border-radius:999px;border:1.5px solid #e5e7eb;background:#fff;font-size:14px;font-weight:700;cursor:pointer;color:#374151;font-family:'Inter',sans-serif;transition:background .15s" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#fff'">Keep Ticket</button>
+        <button onclick="confirmCancelBooking()" style="flex:1;padding:12px;border-radius:999px;border:none;background:#ef4444;color:#fff;font-size:14px;font-weight:800;cursor:pointer;font-family:'Inter',sans-serif;transition:all .18s" onmouseover="this.style.background='#dc2626'" onmouseout="this.style.background='#ef4444'">Yes, Cancel</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ CANCEL SUCCESS DIALOG ═══════════ -->
+<div id="cancelSuccessOverlay" style="position:fixed;inset:0;z-index:260;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:20px">
+  <div style="width:100%;max-width:360px;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.24);animation:rzpPop .4s cubic-bezier(.34,1.56,.64,1) forwards">
+    <div style="padding:32px;text-align:center">
+      <div style="width:68px;height:68px;border-radius:50%;background:#dcfce7;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;font-size:30px">✅</div>
+      <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:24px;font-weight:900;text-transform:uppercase;color:#111;margin-bottom:8px">Ticket Cancelled</h3>
+      <p style="font-size:14px;color:#374151;font-weight:600;margin-bottom:4px" id="cancelSuccessTitle"></p>
+      <p style="font-size:13px;color:#6b7280;line-height:1.6;margin-bottom:20px">Your refund of <strong id="cancelSuccessAmt" style="color:#059669"></strong> will be credited to your bank account / original payment method within <strong>4–5 business days</strong>.</p>
+      <div style="background:#f0fdf4;border-radius:12px;padding:12px 14px;margin-bottom:20px;text-align:left">
+        <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:#9ca3af;margin-bottom:6px">Refund Details</div>
+        <div id="cancelRefundDetails" style="font-size:12px;color:#374151;line-height:1.8;font-weight:500"></div>
+      </div>
+      <button onclick="closeCancelSuccess()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:14px;font-weight:800;border:none;cursor:pointer;font-family:'Inter',sans-serif;transition:background .18s" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#111'">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     FOOTER
+══════════════════════════════════════ -->
+<footer style="background:#111;color:#fff;padding:48px 20px 32px;margin-top:0">
+  <div style="max-width:1280px;margin:0 auto">
+    <div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px">
+      <!-- Brand -->
+      <div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
+          <div style="width:34px;height:34px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"><path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4"/></svg>
+          </div>
+          <span style="font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:900;text-transform:uppercase;letter-spacing:-.3px">ShowSpark</span>
+        </div>
+        <p style="font-size:13px;color:rgba(255,255,255,.5);line-height:1.6;max-width:280px;font-weight:500">India's smartest event and movie booking platform. From IMAX blockbusters to sold-out concerts — your seat, your city.</p>
+        <div style="display:flex;gap:12px;margin-top:18px">
+          <a href="#" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:14px;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.2)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">𝕏</a>
+          <a href="#" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:14px;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.2)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">📸</a>
+          <a href="#" style="width:36px;height:36px;border-radius:50%;background:rgba(255,255,255,.1);display:flex;align-items:center;justify-content:center;color:#fff;text-decoration:none;font-size:14px;transition:background .15s" onmouseover="this.style.background='rgba(255,255,255,.2)'" onmouseout="this.style.background='rgba(255,255,255,.1)'">▶</a>
+        </div>
+      </div>
+      <!-- Movies & Events -->
+      <div>
+        <p style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.4);margin-bottom:14px">Discover</p>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <a href="#" onclick="switchTab('movies')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Movies</a>
+          <a href="#" onclick="switchTab('events')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Events & Concerts</a>
+          <a href="#" onclick="switchTab('comedy')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Comedy Shows</a>
+          <a href="#" onclick="switchTab('sports')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Sports</a>
+          <a href="#" onclick="switchTab('plays')"  style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Plays & Theatre</a>
+        </div>
+      </div>
+      <!-- Cities -->
+      <div>
+        <p style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.4);margin-bottom:14px">Cities</p>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <a href="#" onclick="pickCity('Mumbai')"    style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Mumbai</a>
+          <a href="#" onclick="pickCity('Delhi')"     style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Delhi</a>
+          <a href="#" onclick="pickCity('Bengaluru')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Bengaluru</a>
+          <a href="#" onclick="pickCity('Hyderabad')" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Hyderabad</a>
+          <a href="#" onclick="pickCity('Kolkata')"   style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Kolkata</a>
+        </div>
+      </div>
+      <!-- Help -->
+      <div>
+        <p style="font-family:'Barlow Condensed',sans-serif;font-size:14px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:.06em;color:rgba(255,255,255,.4);margin-bottom:14px">Help</p>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onclick="openHelp('my-bookings')" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">My Bookings</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onclick="openHelp('cancellation')" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Cancellation Policy</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onclick="openHelp('support')" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Customer Support</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onclick="openHelp('list-event')" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">List Your Event</a>
+          <a href="#" style="font-size:13px;color:rgba(255,255,255,.65);text-decoration:none;font-weight:500;transition:color .15s" onclick="openHelp('privacy')" onmouseover="this.style.color='#fff'" onmouseout="this.style.color='rgba(255,255,255,.65)'">Privacy Policy</a>
+        </div>
+      </div>
+    </div>
+    <!-- Bottom bar -->
+    <div style="border-top:1px solid rgba(255,255,255,.08);padding-top:24px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px">
+      <p style="font-size:12px;color:rgba(255,255,255,.35);font-weight:500">© 2025 ShowSpark India. All rights reserved.</p>
+      <div style="display:flex;align-items:center;gap:16px">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Google_Pay_Logo_%282020%29.svg/120px-Google_Pay_Logo_%282020%29.svg.png" alt="GPay" style="height:18px;opacity:.5;filter:brightness(10)"/>
+        <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Paytm_Logo_%28standalone%29.svg/120px-Paytm_Logo_%28standalone%29.svg.png" alt="Paytm" style="height:18px;opacity:.5;filter:brightness(10)"/>
+        <span style="font-size:11px;color:rgba(255,255,255,.35);font-weight:600">VISA</span>
+        <span style="font-size:11px;color:rgba(255,255,255,.35);font-weight:600">MASTERCARD</span>
+        <span style="font-size:11px;color:rgba(255,255,255,.35);font-weight:600">UPI</span>
+      </div>
+    </div>
+  </div>
+</footer>
+
+<!-- ══════════════════════════════════════
+     HELP PAGES MODAL (Footer links)
+══════════════════════════════════════ -->
+<div id="helpOverlay" class="modal-overlay" style="align-items:flex-start;padding:24px 16px 40px;display:none">
+  <div style="width:100%;max-width:680px;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.18);animation:slideUp .38s cubic-bezier(.16,1,.3,1)">
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:22px 28px;border-bottom:1px solid #f3f4f6">
+      <h2 id="helpTitle" style="font-family:'Barlow Condensed',sans-serif;font-size:26px;font-weight:900;font-style:italic;text-transform:uppercase;color:#111"></h2>
+      <button onclick="closeHelp()" style="width:36px;height:36px;border-radius:50%;border:1.5px solid #e5e7eb;background:#fff;font-size:16px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:background .15s" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='#fff'">✕</button>
+    </div>
+    <div id="helpBody" style="padding:28px;max-height:70vh;overflow-y:auto;line-height:1.7;font-size:14px;color:#374151"></div>
+  </div>
+</div>
+
+<!-- OTP box styles + help styles -->
+<style>
+.otp-box{width:42px;height:48px;text-align:center;font-size:20px;font-weight:900;border:2px solid #e5e7eb;border-radius:12px;outline:none;font-family:'Inter',sans-serif;transition:border-color .15s}
+.otp-box:focus{border-color:#111}
+.help-section{margin-bottom:24px}
+.help-section h3{font-family:'Barlow Condensed',sans-serif;font-size:18px;font-weight:900;font-style:italic;text-transform:uppercase;color:#111;margin-bottom:8px;border-bottom:2px solid #f3f4f6;padding-bottom:6px}
+.help-section p{margin-bottom:8px;color:#374151}
+.help-section ul{padding-left:18px;margin-bottom:8px}
+.help-section li{margin-bottom:4px}
+.help-section a{color:#111;font-weight:600}
+.help-contact-row{display:flex;align-items:center;gap:12px;padding:12px 14px;background:#fafafa;border-radius:12px;margin-bottom:8px;border:1px solid #f3f4f6}
+.help-contact-icon{font-size:20px;flex-shrink:0}
+.my-booking-card{border:1px solid #f3f4f6;border-radius:12px;padding:14px;margin-bottom:12px;background:#fafafa}
+@media(max-width:600px){
+  footer > div > div:first-child{grid-template-columns:1fr 1fr!important}
+  footer > div > div:first-child > div:first-child{grid-column:1/-1}
+}
+</style>
+
+<script src="app.js"></script>
+</body>
+</html>
