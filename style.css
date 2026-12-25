@@ -579,3 +579,66 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
   .marquee-city{font-size:36px;padding:0 16px}
   .marquee-city.active{font-size:58px}
 }
+
+/* ═══════════════════════════════════════════
+   LIVE-DATA LOADING · FLASHCARD HOVER FX · EXTRA BREAKPOINTS
+════════════════════════════════════════════ */
+
+/* Skeleton placeholders while TMDB fetch is in flight */
+.skeleton-card{
+  border-radius:16px;overflow:hidden;background:#fff;
+  box-shadow:0 2px 8px rgba(0,0,0,.04);
+  animation:skeletonPulse 1.4s ease-in-out infinite;
+}
+.skeleton-poster{padding-bottom:148%;background:linear-gradient(110deg,#ececec 25%,#f7f7f7 45%,#ececec 65%);background-size:200% 100%;animation:skeletonShimmer 1.3s linear infinite}
+.skeleton-line{height:12px;margin:12px 13px 0;border-radius:999px;background:#efefef;animation:skeletonShimmer 1.3s linear infinite}
+.skeleton-line.short{width:55%;margin-bottom:14px}
+@keyframes skeletonShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@keyframes skeletonPulse{0%,100%{opacity:1}50%{opacity:.82}}
+
+/* Flashcard tilt stage — real 3D for pointer-driven card rotation */
+.cards-grid{perspective:1100px}
+.e-card{will-change:transform}
+
+/* Shine sweep across the poster on hover (transform-only motion) */
+.e-card-poster{position:relative}
+.e-card-poster::after{
+  content:'';position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(115deg,transparent 30%,rgba(255,255,255,.35) 48%,rgba(255,255,255,.08) 56%,transparent 70%);
+  transform:translateX(-120%);
+  transition:transform .75s cubic-bezier(.23,1,.32,1);
+}
+.e-card:hover .e-card-poster::after{transform:translateX(120%)}
+
+/* Smoother micro-interactions on chips and buttons */
+.city-pill,.tab-btn,.st-chip,.date-pill,.st-pill,.btn,.back-btn{
+  transition:transform .25s cubic-bezier(.23,1,.32,1),background-color .2s ease,border-color .2s ease,color .2s ease,box-shadow .25s ease;
+}
+.city-pill:hover,.st-chip:hover,.date-pill:hover,.st-pill:hover,.tab-btn:hover{transform:translateY(-2px)}
+.st-chip:hover,.date-pill:hover{box-shadow:0 4px 14px rgba(0,0,0,.1)}
+.e-card-cta{transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.e-card:hover .e-card-cta{transform:translateX(3px)}
+
+/* Very small phones */
+@media(max-width:360px){
+  .hero-h1{font-size:34px}
+  .cards-grid{grid-template-columns:1fr;gap:12px}
+  .tour-card{width:112px;height:158px}
+  .mib-title{font-size:18px}
+}
+
+/* Small tablets portrait */
+@media(min-width:481px) and (max-width:600px){
+  .cards-grid{grid-template-columns:repeat(2,1fr);gap:14px}
+}
+
+/* Desktop richness */
+@media(min-width:1025px){
+  .cards-grid{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:24px}
+  .e-card:hover{box-shadow:0 18px 48px rgba(0,0,0,.14)}
+}
+
+/* Respect reduced-motion users: kill shimmer/shine pulses */
+@media(prefers-reduced-motion:reduce){
+  .skeleton-card,.skeleton-poster,.skeleton-line,.e-card-poster::after{animation:none;transition:none}
+}

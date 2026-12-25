@@ -68,6 +68,7 @@
     </div>
 
     <div class="nav-actions">
+      <button id="liveDataBtn" class="btn btn-blk" title="Fetch real movies from TMDB">⚡ Live Data</button>
       <button id="myPassesBtn" class="btn btn-out">🎟 My Passes <span id="passCount" class="pass-cnt">0</span></button>
       <button id="signInBtn" class="btn btn-blk" onclick="openLogin()">Sign In</button>
     </div>
@@ -501,6 +502,34 @@
         <div id="cancelRefundDetails" style="font-size:12px;color:#374151;line-height:1.8;font-weight:500"></div>
       </div>
       <button onclick="closeCancelSuccess()" style="width:100%;padding:13px;border-radius:999px;background:#111;color:#fff;font-size:14px;font-weight:800;border:none;cursor:pointer;font-family:'Inter',sans-serif;transition:background .18s" onmouseover="this.style.background='#333'" onmouseout="this.style.background='#111'">Done</button>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════ LIVE DATA SETTINGS (free TMDB API) ═══════════ -->
+<div id="liveDataOverlay" class="modal-overlay" style="align-items:center;padding:16px;display:none">
+  <div style="width:100%;max-width:420px;background:#fff;border-radius:24px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,.22);animation:slideUp .35s cubic-bezier(.16,1,.3,1)">
+    <div style="padding:24px 24px 20px">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+        <h3 style="font-family:'Barlow Condensed',sans-serif;font-size:22px;font-weight:900;text-transform:uppercase">⚡ Live Movie Data</h3>
+        <button onclick="closeLiveData()" style="width:34px;height:34px;border-radius:50%;border:1.5px solid #e5e7eb;background:#fff;font-size:15px;font-weight:700;cursor:pointer;color:#6b7280">✕</button>
+      </div>
+      <p style="font-size:12px;color:#6b7280;line-height:1.6;margin-bottom:14px">
+        Fetch real now-playing movies in India from the free TMDB API and merge them into this exact UI —
+        posters, ratings, languages and the language picker all keep working. Get a free key at
+        <strong>themoviedb.org</strong>. The key is stored only in your browser.
+      </p>
+      <label style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.12em;color:#9ca3af;display:block;margin-bottom:6px">TMDB v3 API key (free)</label>
+      <input id="tmdbKeyInput" type="password" placeholder="Paste your TMDB API key…" style="width:100%;border:1.5px solid #e5e7eb;border-radius:12px;padding:10px 14px;font-size:13px;font-family:'Inter',sans-serif;outline:none;color:#111" onfocus="this.style.borderColor='#111'" onblur="this.style.borderColor='#e5e7eb'"/>
+      <label style="display:flex;align-items:center;gap:8px;margin:14px 0 18px;font-size:13px;font-weight:600;color:#374151">
+        <input id="liveDataToggle" type="checkbox" checked style="width:16px;height:16px;accent-color:#111"/>
+        Use live data automatically on load
+      </label>
+      <div style="display:flex;gap:8px">
+        <button onclick="clearTmdbCache()" style="flex:1;padding:11px;border-radius:999px;border:1.5px solid #e5e7eb;background:#fff;font-size:13px;font-weight:700;cursor:pointer;color:#374151">Clear Cache</button>
+        <button onclick="saveLiveData()" style="flex:1;padding:11px;border-radius:999px;border:none;background:#111;color:#fff;font-size:13px;font-weight:800;cursor:pointer">Apply &amp; Fetch</button>
+      </div>
+      <p style="text-align:center;font-size:11px;color:#9ca3af;margin-top:12px;font-weight:500">$0 forever · responses cached 15 minutes</p>
     </div>
   </div>
 </div>

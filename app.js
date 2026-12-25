@@ -126,6 +126,130 @@ const MOVIES = [
 
 ];
 
+// ══════════════════════════════════════════
+// LIVE DATA — free TMDB API (real now-playing movies in India)
+// ══════════════════════════════════════════
+const OFFLINE_MOVIES = [...MOVIES]; // snapshot so we can restore if the API fails
+const TMDB_CACHE_KEY = 'showspark_tmdb_v1';
+const TMDB_TTL_MS = 15 * 60 * 1000;
+
+const TMDB_GENRES = {28:'Action',12:'Adventure',16:'Animation',35:'Comedy',18:'Drama',14:'Fantasy',27:'Horror',10749:'Romance',878:'Sci-Fi',53:'Thriller',9648:'Mystery',80:'Crime'};
+const TMDB_LANGS  = {en:'English',hi:'Hindi',ta:'Tamil',te:'Telugu',kn:'Kannada',ml:'Malayalam',bn:'Bengali',mr:'Marathi',ja:'Japanese'};
+
+function tmdbReadCache(){
+  try{
+    const e=JSON.parse(localStorage.getItem(TMDB_CACHE_KEY)||'null');
+    if(e && Date.now()-e.ts < TMDB_TTL_MS) return e.data;
+  }catch{}
+  return null;
+}
+function tmdbWriteCache(data){
+  try{ localStorage.setItem(TMDB_CACHE_KEY, JSON.stringify({ts:Date.now(),data})); }catch{}
+}
+function clearTmdbCache(){
+  localStorage.removeItem(TMDB_CACHE_KEY);
+  toast('Live-data cache cleared','info');
+}
+
+function mapTmdbMovie(m){
+  const langs=[]; const orig=TMDB_LANGS[m.original_language]||'English';
+  if(orig==='English'){ langs.push('English','Hindi'); }
+  else { langs.push(orig,'Hindi','English'); }
+  const genres=(m.genre_ids||[]).map(g=>TMDB_GENRES[g]).filter(Boolean);
+  const year=(m.release_date||'').slice(0,4);
+  const sub=`${m.adult?'A':'UA'} · ${langs.join(', ')}${year?' · '+year:''}`;
+  const hype=(m.vote_average||0)>=8 ? 4 : 3;
+  const votes=m.vote_count>=1000 ? `${(m.vote_count/1000).toFixed(1)}K Votes` : `${m.vote_count||0} Votes`;
+  const poster=m.poster_path?`https://image.tmdb.org/t/p/w500${m.poster_path}`:'';
+  const fb=makePoster((m.title||'FILM').toUpperCase().slice(0,14),sub.toUpperCase(),'#528ff5','#d4b5f2','🎬');
+  return {
+    id:`tmdb-${m.id}`, title:m.title||'Untitled', sub,
+    rating:(m.vote_average||0).toFixed(1), votes, lang:langs.join(', '), hype,
+    poster:poster||fb, fbPoster:fb,
+    tmdb:true
+  };
+}
+
+function applyLiveMovies(list){
+  MOVIES.splice(0,MOVIES.length,...list);
+  renderContent();
+  if(typeof buildFan==='function') buildFan();
+}
+
+async function loadLiveMovies(force=false){
+  const key=(S.tmdbKey||'').trim();
+  if(!key){
+    openLiveData();
+    toast('Add your free TMDB key to fetch real movies','info');
+    return;
+  }
+  if(S.liveLoading) return;
+  S.liveLoading=true;
+  if(S.activeTab==='movies') renderMovies();
+
+  try{
+    let rows=(!force && tmdbReadCache());
+    if(!rows){
+      const res=await fetch(`https://api.themoviedb.org/3/movie/now_playing?api_key=${encodeURIComponent(key)}&region=IN&language=en-IN&page=1`);
+      if(!res.ok) throw new Error(`TMDB HTTP ${res.status}`);
+      rows=(await res.json()).results||[];
+      tmdbWriteCache(rows);
+    }
+    const mapped=rows.filter(m=>m && m.title).slice(0,20).map(mapTmdbMovie);
+    if(mapped.length){
+      applyLiveMovies(mapped);
+      toast(`Loaded ${mapped.length} live movies from TMDB ⚡`,'ok');
+    }else{
+      toast('TMDB returned no movies — keeping current list','warn');
+    }
+  }catch(err){
+    console.warn('TMDB fetch failed:',err);
+    if(MOVIES[0] && String(MOVIES[0].id).startsWith('tmdb-')) applyLiveMovies([...OFFLINE_MOVIES]);
+    toast('Live fetch failed — showing the built-in catalog','warn');
+  }finally{
+    S.liveLoading=false;
+    renderContent();
+  }
+}
+
+function openLiveData(){
+  const ov=$('liveDataOverlay'); if(!ov) return;
+  $('tmdbKeyInput').value=S.tmdbKey||'';
+  $('liveDataToggle').checked=!!S.liveData;
+  ov.style.display='flex';
+  document.body.style.overflow='hidden';
+}
+function closeLiveData(){
+  const ov=$('liveDataOverlay'); if(!ov) return;
+  ov.style.display='none';
+  document.body.style.overflow='';
+}
+function saveLiveData(){
+  S.tmdbKey=($('tmdbKeyInput').value||'').trim();
+  S.liveData=$('liveDataToggle').checked;
+  saveState();
+  closeLiveData();
+  if(S.liveData && S.tmdbKey) loadLiveMovies(true);
+  else { applyLiveMovies([...OFFLINE_MOVIES]); toast('Using built-in movie catalog','info'); }
+}
+
+// Pointer-tilt "flashcard" hover — transform-only, skipped for touch + reduced motion
+function initCardTilt(){
+  if(!matchMedia('(pointer:fine)').matches || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let card=null;
+  const reset=()=>{ if(card){ card.style.transform=''; card=null; } };
+  document.addEventListener('pointermove',e=>{
+    const next=e.target.closest('.e-card');
+    if(next!==card) reset();
+    if(!next) return;
+    card=next;
+    const r=card.getBoundingClientRect();
+    const px=(e.clientX-r.left)/r.width-.5, py=(e.clientY-r.top)/r.height-.5;
+    card.style.transform=`translateY(-6px) scale(1.015) rotateX(${(-py*4).toFixed(2)}deg) rotateY(${(px*4).toFixed(2)}deg)`;
+  });
+  document.addEventListener('pointerout',e=>{ if(card && !card.contains(e.relatedTarget)) reset(); });
+}
+
 // Hype → tier prices: [Classic, Prime, Recliner]
 // hype 5=blockbuster, 4=high, 3=medium, 2=standard
 const HYPE_PRICES = {
@@ -420,7 +544,7 @@ const seatId = (ri,c) => `${ROWS[ri]}${c}`;
 // PERSISTENT STATE
 // ══════════════════════════════════════════
 const SK = 'showspark_v5'; // Incremented to clear old seat patterns
-function defaultState(){ return {city:'Mumbai',soldMap:{},passes:[],notes:{},posters:{},activeTab:'movies',user:null}; }
+function defaultState(){ return {city:'Mumbai',soldMap:{},passes:[],notes:{},posters:{},activeTab:'movies',user:null,tmdbKey:'',liveData:true,liveLoading:false}; }
 function loadState(){ try{const r=localStorage.getItem(SK);return r?{...defaultState(),...JSON.parse(r)}:defaultState();}catch{return defaultState();} }
 function saveState(){ try{localStorage.setItem(SK,JSON.stringify(S));}catch{} }
 let S = loadState();
@@ -650,6 +774,13 @@ function renderMovies(){
   const heading=$('cityHeading');
   if(heading)heading.textContent=`Movies in ${S.city==='Everywhere'?'India':S.city}`;
   const countEl=$('evtCount');
+
+  if(S.liveLoading){
+    if(countEl)countEl.textContent='Fetching live movies from TMDB…';
+    grid.innerHTML=Array.from({length:8},()=>`<div class="skeleton-card"><div class="skeleton-poster"></div><div class="skeleton-line"></div><div class="skeleton-line short"></div></div>`).join('');
+    return;
+  }
+
   if(countEl)countEl.textContent=`${MOVIES.length} films now showing`;
 
   grid.innerHTML=MOVIES.map(m=>{
@@ -1065,6 +1196,7 @@ function closeModal(){
   $('bookingOverlay').classList.remove('open');
   document.body.style.overflow='';
   document.removeEventListener('keydown',onModalKey);
+  $('viewFromSeatBtn')?.remove(); // avoid a stale action button on the next booking
   M.event=null;
 }
 
@@ -1991,6 +2123,12 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Back button on theatre page
   $('backBtn').addEventListener('click',()=>{showHomeView();selectedMovie=null;});
 
+  // Live TMDB data
+  $('liveDataBtn').addEventListener('click',openLiveData);
+  $('liveDataOverlay')?.addEventListener('click',e=>{if(e.target===$('liveDataOverlay'))closeLiveData();});
+  initCardTilt();
+  if(S.liveData && S.tmdbKey) loadLiveMovies();
+
   toast('Welcome to ShowSpark 🎬 Pick a city, then a movie or event!','info');
 });
 
@@ -2602,6 +2740,7 @@ function _onPaymentSuccess(pass, paymentId){
 }
 
 function _onPaymentFailed(pass){
+  window._failedPass = pass; // keep the pass so Retry can reopen the sheet
   const failDiv = document.createElement('div');
   failDiv.id = 'rzpFailDiv';
   failDiv.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(6px);z-index:310;display:flex;align-items:center;justify-content:center;animation:fadeIn .3s ease';
@@ -2614,12 +2753,19 @@ function _onPaymentFailed(pass){
         <div style="font-size:11px;font-weight:700;color:#92400e;margin-bottom:3px">Common reasons:</div>
         <div style="font-size:11px;color:#92400e;line-height:1.6">• Insufficient balance<br/>• Bank server timeout<br/>• Incorrect UPI PIN / CVV<br/>• Card limit exceeded</div>
       </div>
-      <button onclick="document.getElementById('rzpFailDiv')?.remove();if(_currentPassForPayment)openPaymentGateway(_currentPassForPayment)" style="width:100%;padding:12px;border-radius:999px;background:#ef4444;color:#fff;font-size:14px;font-weight:800;border:none;cursor:pointer;margin-bottom:8px;font-family:'Inter',sans-serif">Retry Payment</button>
+      <button onclick="retryFailedPayment()" style="width:100%;padding:12px;border-radius:999px;background:#ef4444;color:#fff;font-size:14px;font-weight:800;border:none;cursor:pointer;margin-bottom:8px;font-family:'Inter',sans-serif">Retry Payment</button>
       <button onclick="document.getElementById('rzpFailDiv')?.remove()" style="width:100%;padding:11px;border-radius:999px;background:#fff;border:1.5px solid #e5e7eb;color:#6b7280;font-size:13px;font-weight:700;cursor:pointer;font-family:'Inter',sans-serif">Cancel</button>
     </div>`;
   document.body.appendChild(failDiv);
 }
 
+
+function retryFailedPayment(){
+  document.getElementById('rzpFailDiv')?.remove();
+  const pass=window._failedPass;
+  window._failedPass=null;
+  if(pass) openPaymentGateway(pass);
+}
 
 // ══════════════════════════════════════════
 // CANCELLATION — confirm dialog + refund flow
