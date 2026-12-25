@@ -30,53 +30,123 @@ body{background:#f5f5f3;color:#111;font-family:'Inter',system-ui,sans-serif;over
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
 
 /* ════════════════════════════════
-   NAV — Floating black pill
+   NAV — Modern GTM-ready design
 ════════════════════════════════ */
 .nav{
   background:#111;
-  border-radius:999px;
-  max-width:860px;
+  border-radius:16px;
+  max-width:1280px;
   margin:16px auto 0;
-  padding:6px 6px 6px 20px;
+  padding:14px 20px;
   display:flex;
   align-items:center;
   justify-content:space-between;
   position:sticky;
   top:16px;
   z-index:60;
-  box-shadow:0 8px 32px rgba(0,0,0,.2);
+  box-shadow:0 8px 32px rgba(0,0,0,.18), 0 2px 8px rgba(0,0,0,.06);
+  backdrop-filter:blur(12px);
 }
-.nav-inner{display:contents}
-.nav-logo{display:flex;align-items:center;gap:9px;text-decoration:none;color:#fff}
-.nav-logo-icon{width:34px;height:34px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.nav-wordmark{font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:900;letter-spacing:-.4px;text-transform:uppercase;color:#fff}
-.nav-links{display:flex;gap:4px}
-.nav-link{
-  font-size:14px;
-  font-weight:600;
-  color:rgba(255,255,255,.75);
-  background:none;
+.nav-container{display:contents}
+
+/* Logo */
+.nav-logo-wrap{display:flex;align-items:center;gap:12px;text-decoration:none;transition:transform .2s ease;flex-shrink:0}
+.nav-logo-wrap:hover{transform:scale(1.02)}
+.nav-logo-mark{flex-shrink:0}
+.nav-logo-text{display:flex;flex-direction:column;gap:1px}
+.nav-brand{font-family:'Barlow Condensed',sans-serif;font-size:20px;font-weight:900;letter-spacing:-.3px;text-transform:uppercase;color:#fff;line-height:1}
+.nav-tagline{font-size:9px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.45)}
+
+/* Category Tabs */
+.nav-tabs{display:flex;gap:6px;flex:1;justify-content:center;padding:0 20px}
+.nav-tab{
+  font-size:13px;
+  font-weight:700;
+  color:rgba(255,255,255,.65);
+  background:transparent;
   border:none;
   cursor:pointer;
-  padding:6px 14px;
-  border-radius:999px;
-  transition:background .15s, color .15s;
+  padding:8px 16px;
+  border-radius:10px;
+  transition:all .2s cubic-bezier(.23,1,.32,1);
   font-family:'Inter',sans-serif;
-  text-decoration:none;
+  white-space:nowrap;
 }
-.nav-link:hover{background:rgba(255,255,255,.1);color:#fff}
-.nav-link.active{background:rgba(255,255,255,.15);color:#fff}
-.nav-actions{display:flex;align-items:center;gap:10px}
-.btn{display:inline-flex;align-items:center;gap:6px;padding:8px 18px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;transition:all .18s;border:1.5px solid transparent;white-space:nowrap;font-family:'Inter',sans-serif}
-.btn-out{border-color:rgba(255,255,255,.4);color:#fff;background:transparent}
-.btn-out:hover{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.6)}
-.btn-red{border-color:#ef4444;color:#fff;background:#ef4444}
-.btn-red:hover{background:#dc2626}
-.btn-blk{background:#fff;color:#111;border-color:#fff}
-.btn-blk:hover{background:#f3f4f6}
-.btn-green{background:#111;color:#fff;border:1.5px solid #111}
-.btn-green:hover{background:#333}
-.pass-cnt{background:#fff;color:#111;font-size:10px;font-weight:800;min-width:18px;height:18px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px}
+.nav-tab:hover{background:rgba(255,255,255,.08);color:rgba(255,255,255,.95)}
+.nav-tab.active{background:rgba(255,255,255,.15);color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+
+/* Actions */
+.nav-actions{display:flex;align-items:center;gap:8px;flex-shrink:0}
+.nav-btn{
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  padding:9px 16px;
+  border-radius:999px;
+  font-size:13px;
+  font-weight:700;
+  cursor:pointer;
+  transition:all .2s cubic-bezier(.23,1,.32,1);
+  border:1.5px solid transparent;
+  white-space:nowrap;
+  font-family:'Inter',sans-serif;
+  position:relative;
+}
+.nav-btn-icon{font-size:16px;line-height:1}
+.nav-btn-label{font-weight:700}
+.nav-badge{
+  position:absolute;
+  top:-4px;
+  right:-4px;
+  background:#ef4444;
+  color:#fff;
+  font-size:10px;
+  font-weight:900;
+  min-width:20px;
+  height:20px;
+  border-radius:999px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 5px;
+  box-shadow:0 2px 8px rgba(239,68,68,.4);
+  animation:badgePop .3s cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes badgePop{from{transform:scale(0)}to{transform:scale(1)}}
+
+.nav-btn-secondary{
+  border-color:rgba(255,255,255,.25);
+  color:#fff;
+  background:transparent;
+}
+.nav-btn-secondary:hover{
+  background:rgba(255,255,255,.08);
+  border-color:rgba(255,255,255,.4);
+  transform:translateY(-1px);
+}
+.nav-btn-primary{
+  background:#fff;
+  color:#111;
+  border-color:#fff;
+}
+.nav-btn-primary:hover{
+  background:#f5f5f5;
+  transform:translateY(-1px);
+  box-shadow:0 4px 12px rgba(255,255,255,.2);
+}
+
+/* Responsive */
+@media(max-width:1024px){
+  .nav-tabs{padding:0 12px;gap:4px}
+  .nav-tab{padding:7px 12px;font-size:12px}
+  .nav-btn-label{display:none}
+  .nav-btn{padding:9px 12px}
+}
+@media(max-width:768px){
+  .nav{margin:12px 12px 0;padding:12px 16px;border-radius:14px}
+  .nav-tabs{display:none}
+  .nav-logo-text{display:none}
+}
 
 /* ════════════════════════════════
    HERO

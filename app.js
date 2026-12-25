@@ -732,9 +732,9 @@ function pickCity(city){
 // ══════════════════════════════════════════
 function switchTab(tab){
   S.activeTab=tab; saveState();
-  // Sync BOTH tab bars (content tabs + nav links)
+  // Sync BOTH tab bars (content tabs + nav tabs)
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
-  document.querySelectorAll('.nav-link').forEach(b=>b.classList.toggle('active',b.dataset.nav===tab));
+  document.querySelectorAll('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.nav===tab));
   renderContent();
 }
 
@@ -2103,7 +2103,7 @@ document.addEventListener('DOMContentLoaded',()=>{
   $('myPassesBtn').addEventListener('click',viewAllPasses);
 
   // Nav category links
-  document.getElementById('navLinks')?.querySelectorAll('.nav-link').forEach(btn=>{
+  document.getElementById('navLinks')?.querySelectorAll('.nav-tab').forEach(btn=>{
     btn.addEventListener('click',()=>switchTab(btn.dataset.nav));
   });
 
@@ -2123,11 +2123,10 @@ document.addEventListener('DOMContentLoaded',()=>{
   // Back button on theatre page
   $('backBtn').addEventListener('click',()=>{showHomeView();selectedMovie=null;});
 
-  // Live TMDB data
-  $('liveDataBtn').addEventListener('click',openLiveData);
-  $('liveDataOverlay')?.addEventListener('click',e=>{if(e.target===$('liveDataOverlay'))closeLiveData();});
+  // Auto-load live TMDB data
+  $('myPassesBtn').addEventListener('click',viewAllPasses);
   initCardTilt();
-  if(S.liveData && S.tmdbKey) loadLiveMovies();
+  loadLiveMovies();
 
   toast('Welcome to ShowSpark 🎬 Pick a city, then a movie or event!','info');
 });
@@ -2250,7 +2249,7 @@ const HELP_CONTENT = {
       <div class="help-section" style="margin-top:20px">
         <h3>Quick Help</h3>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
-          ${['Booking not confirmed','Wrong show booked','Refund not received','Seat not available','Payment failed','Download e-ticket'].map(q=>`<button onclick="toast('Support ticket raised: ${q}','ok')" style="padding:10px;border-radius:10px;border:1.5px solid #e5e7eb;background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;text-align:left">${q}</button>`).join('')}
+          ${['Booking not confirmed','Wrong show booked','Refund not received','Seat not available','Payment failed','Download e-ticket'].map(q=>`<button onclick="openComplaint('${esc(q)}')" style="padding:10px;border-radius:10px;border:1.5px solid #e5e7eb;background:#fafafa;font-size:12px;font-weight:600;cursor:pointer;text-align:left;transition:all .2s" onmouseover="this.style.background='#fff';this.style.borderColor='#111'" onmouseout="this.style.background='#fafafa';this.style.borderColor='#e5e7eb'">${q}</button>`).join('')}
         </div>
       </div>`
   },
@@ -2340,7 +2339,69 @@ function closeHelp(){
 // Wire backdrop
 document.addEventListener('DOMContentLoaded', ()=>{
   $('helpOverlay')?.addEventListener('click', e=>{ if(e.target===$('helpOverlay')) closeHelp(); });
+  $('complaintOverlay')?.addEventListener('click', e=>{ if(e.target===$('complaintOverlay')) closeComplaint(); });
 });
+
+// ══════════════════════════════════════════
+// COMPLAINT SUBMISSION
+// ══════════════════════════════════════════
+function openComplaint(issue){
+  closeHelp(); // close help drawer first
+  $('complaintIssue').textContent = issue;
+  $('complaintBookingId').value = '';
+  $('complaintDetails').value = '';
+  $('complaintEmail').value = S.user?.email || '';
+  $('complaintPhone').value = S.user?.phone || '';
+  $('complaintOverlay').style.display = 'flex';
+  document.body.style.overflow = 'hidden';
+}
+
+function closeComplaint(){
+  $('complaintOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+}
+
+function submitComplaint(){
+  const issue = $('complaintIssue').textContent;
+  const bookingId = $('complaintBookingId').value.trim();
+  const details = $('complaintDetails').value.trim();
+  const email = $('complaintEmail').value.trim();
+  const phone = $('complaintPhone').value.trim();
+
+  if(!details){ toast('Please describe the issue','warn'); return; }
+  if(!email && !phone){ toast('Please provide email or phone','warn'); return; }
+
+  // Generate ticket ID
+  const ticketId = `SS-TKT-${Date.now().toString(36).toUpperCase()}`;
+  
+  // Store complaint (in real app, send to backend)
+  const complaint = {
+    id: ticketId,
+    issue,
+    bookingId,
+    details,
+    email,
+    phone,
+    timestamp: new Date().toISOString(),
+    status: 'pending'
+  };
+  
+  const complaints = JSON.parse(localStorage.getItem('showspark_complaints') || '[]');
+  complaints.push(complaint);
+  localStorage.setItem('showspark_complaints', JSON.stringify(complaints));
+
+  console.log('Complaint submitted:', complaint);
+
+  // Show success
+  closeComplaint();
+  $('complaintTicketId').textContent = ticketId;
+  $('complaintSuccessOverlay').style.display = 'flex';
+}
+
+function closeComplaintSuccess(){
+  $('complaintSuccessOverlay').style.display = 'none';
+  document.body.style.overflow = '';
+}
 
 
 let confirmationResult = null;
