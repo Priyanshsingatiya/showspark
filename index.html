@@ -54,8 +54,14 @@
       <div class="nav-logo-mark">
         <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
           <rect width="32" height="32" rx="8" fill="#111"/>
-          <path d="M9 10h4v2h-4zM19 10h4v2h-4zM9 15h14v2h-14zM9 20h4v2h-4zM19 20h4v2h-4z" fill="#fff"/>
-          <circle cx="16" cy="16" r="3" fill="#FFD700" opacity="0.9"/>
+          <!-- Ticket stub -->
+          <path d="M8 11h16v10h-16z" fill="#fff"/>
+          <path d="M8 11h16v2h-16z" fill="var(--accent-coral)"/>
+          <!-- Perforations -->
+          <circle cx="8" cy="16" r="1.5" fill="#111"/>
+          <circle cx="24" cy="16" r="1.5" fill="#111"/>
+          <!-- Star burst -->
+          <path d="M16 13l1 2h2l-1.5 1.5 0.5 2-2-1-2 1 0.5-2-1.5-1.5h2z" fill="var(--accent-coral)"/>
         </svg>
       </div>
       <div class="nav-logo-text">
@@ -96,7 +102,7 @@
   <!-- HERO -->
   <div class="hero">
     <div class="hero-text">
-      <h1 class="hero-h1">A MILLION<br/>REASONS<br/>TO HANGOUT</h1>
+      <h1 class="hero-h1">A MILLION REASONS TO HANGOUT</h1>
       <p class="hero-sub">For any occasion, big or small</p>
     </div>
     <div class="fan-stage" id="fanStage"></div>
@@ -555,8 +561,14 @@
       <!-- Brand -->
       <div>
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:14px">
-          <div style="width:34px;height:34px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#111" stroke-width="2.5" stroke-linecap="round"><path d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4"/></svg>
+          <div style="width:34px;height:34px;border-radius:9px;background:#fff;display:flex;align-items:center;justify-content:center;position:relative">
+            <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+              <path d="M6 9h20v14h-20z" fill="#111"/>
+              <path d="M6 9h20v3h-20z" fill="var(--accent-coral)"/>
+              <circle cx="6" cy="16" r="1.5" fill="#fff"/>
+              <circle cx="26" cy="16" r="1.5" fill="#fff"/>
+              <path d="M16 12l1 2h2l-1.5 1.5 0.5 2-2-1-2 1 0.5-2-1.5-1.5h2z" fill="var(--accent-coral)"/>
+            </svg>
           </div>
           <span style="font-family:'Barlow Condensed',sans-serif;font-size:21px;font-weight:900;text-transform:uppercase;letter-spacing:-.3px">ShowSpark</span>
         </div>
@@ -602,37 +614,32 @@
       </div>
     </div>
     
-    <!-- Partner Logos -->
-    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:32px 48px;padding:56px 20px;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:32px">
+    <!-- Payment Partners -->
+    <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:36px 52px;padding:56px 20px;border-top:1px solid rgba(255,255,255,.12);border-bottom:1px solid rgba(255,255,255,.12);margin-bottom:32px">
       
-      <!-- PVR INOX -->
-      <a href="https://www.pvrinox.com" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:28px;font-weight:900;color:#E50914;text-decoration:none;letter-spacing:-0.5px;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        PVR INOX
+      <!-- Paytm (dual-tone: blue Pay + dark tm) -->
+      <a href="https://paytm.com" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:32px;font-weight:700;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
+        <span style="color:#00BAF2">Pay</span><span style="color:#002E6E">tm</span>
       </a>
       
-      <!-- Cinépolis -->
-      <a href="https://www.cinepolis.co.in" target="_blank" rel="noopener" style="font-family:'Georgia',serif;font-size:28px;font-weight:700;color:#003DA5;text-decoration:none;font-style:italic;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        Cinépolis
+      <!-- Google Pay (dual-tone: Google colors) -->
+      <a href="https://pay.google.com" target="_blank" rel="noopener" style="font-family:'Google Sans','Arial',sans-serif;font-size:32px;font-weight:500;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
+        <span style="color:#5F6368">Google </span><span style="color:#4285F4">Pay</span>
       </a>
       
-      <!-- BookMyShow -->
-      <a href="https://in.bookmyshow.com" target="_blank" rel="noopener" style="font-family:'Helvetica',sans-serif;font-size:28px;font-weight:800;color:#C33764;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        BookMyShow
+      <!-- PhonePe (dual-tone: purple Phone + darker Pe) -->
+      <a href="https://www.phonepe.com" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:32px;font-weight:700;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
+        <span style="color:#5F259F">Phone</span><span style="color:#3C1A5E">Pe</span>
       </a>
       
-      <!-- Paytm -->
-      <a href="https://paytm.com" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:28px;font-weight:700;color:#00BAF2;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        Paytm
+      <!-- Amazon Pay (dual-tone: orange amazon + dark pay) -->
+      <a href="https://www.amazon.in/amazonpay" target="_blank" rel="noopener" style="font-family:'Amazon Ember','Arial',sans-serif;font-size:32px;font-weight:700;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
+        <span style="color:#FF9900">amazon</span><span style="color:#232F3E"> pay</span>
       </a>
       
-      <!-- Amazon Pay -->
-      <a href="https://www.amazon.in/amazonpay" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:28px;font-weight:700;color:#FF9900;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        Amazon Pay
-      </a>
-      
-      <!-- Razorpay -->
-      <a href="https://razorpay.com" target="_blank" rel="noopener" style="font-family:'Arial',sans-serif;font-size:28px;font-weight:700;color:#528FF0;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
-        Razorpay
+      <!-- Razorpay (dual-tone: blue Razor + darker pay) -->
+      <a href="https://razorpay.com" target="_blank" rel="noopener" style="font-family:'Lato','Arial',sans-serif;font-size:32px;font-weight:700;text-decoration:none;transition:all .3s;opacity:.7" onmouseover="this.style.opacity='1';this.style.transform='translateY(-3px)'" onmouseout="this.style.opacity='.7';this.style.transform='translateY(0)'">
+        <span style="color:#528FF0">Razor</span><span style="color:#0D2B5C">pay</span>
       </a>
       
     </div>

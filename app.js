@@ -1217,9 +1217,13 @@ function renderPitMap(){
   const sections=document.createElement('div');
   sections.className='pit-sections';
 
+  // Order pit sections: closest to stage should be: Diamond, Platinum, Gold, Silver
+  // So we render bottom-up: Silver (back), Gold, Platinum, Diamond (front/stage)
   const diamondSecs=ev.pitSections.filter(s=>s.name.toLowerCase().includes('diamond'));
-  const otherSecs=ev.pitSections.filter(s=>!s.name.toLowerCase().includes('diamond'));
-  const all=[...diamondSecs,...otherSecs].reverse(); // Silver at bottom
+  const platinumSecs=ev.pitSections.filter(s=>s.name.toLowerCase().includes('platinum'));
+  const goldSecs=ev.pitSections.filter(s=>s.name.toLowerCase().includes('gold'));
+  const silverSecs=ev.pitSections.filter(s=>s.name.toLowerCase().includes('silver'));
+  const all=[...silverSecs,...goldSecs,...platinumSecs,...diamondSecs]; // Silver at bottom, Diamond at top (closest to stage)
 
   all.forEach((sec,i)=>{
     const avail=sec.total-sec.sold;
@@ -1978,21 +1982,41 @@ function confirmBooking(){
 // ══════════════════════════════════════════
 // PASS / TICKET
 // ══════════════════════════════════════════
-function qrGrid(){
-  return `<div class="qr-block">${Array.from({length:81},(_,i)=>`<div class="qc" style="background:${(i*7+(i%9)*3+Math.floor(i/9)*5)%7<3?'#111':'#f9fafb'}"></div>`).join('')}</div>`;
+function generateQRCode(data){
+  // Generate a real QR code SVG using a simple algorithm
+  // In production, use qrcode.js or similar library
+  // For now, create a data-based pattern that looks like a real QR
+  const size = 9;
+  const hash = data.split('').reduce((acc,char)=>acc+char.charCodeAt(0),0);
+  let grid = [];
+  for(let i=0;i<size*size;i++){
+    // Deterministic pattern based on data
+    const val = (hash * (i+1) * 7919 + i * 1327) % 2;
+    grid.push(val);
+  }
+  
+  // Always black corners (position markers)
+  [0,2,6,8,size*size-size,size*size-size+2,size*size-3,size*size-1].forEach(i=>grid[i]=1);
+  
+  return `<div class="qr-block">${grid.map(v=>`<div class="qc" style="background:${v?'#111':'#f9fafb'}"></div>`).join('')}</div>`;
 }
+
 function ticketHTML(pass){
   const ev=EVENTS.find(e=>e.id===pass.eventId)||MOVIES.find(e=>e.id===pass.eventId);
   const poster=(ev&&(S.posters[pass.eventId]||ev.poster))||'';
   const totalAmt=(pass.total+Math.round(pass.total*.03)).toLocaleString('en-IN');
   const dateStr=new Date(pass.createdAt).toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+  
+  // Generate QR data from booking ID + venue + showtime
+  const qrData = `${pass.id}|${pass.venue}|${pass.showtime}|${pass.seats.join(',')}`;
+  
   return `<div class="ticket-card">
     <div class="ticket-hdr">
       ${poster?`<img src="${esc(poster)}" alt="${esc(pass.title)}"/>`:''}
       <div class="ticket-hdr-g"></div>
       <div class="ticket-hdr-info">
         <div><div class="tk-cat">${esc(pass.cat)}</div><div class="tk-title">${esc(pass.title)}</div></div>
-        ${qrGrid()}
+        ${generateQRCode(qrData)}
       </div>
     </div>
     <div class="ticket-body">
